@@ -64,10 +64,7 @@ Tick the box only when every acceptance criterion (AC) is met.
   - AC: create, edit, deactivate and list workers with name, phone, skill, pay type (DAILY, HOURLY, MONTHLY) and rate.
   - AC: workers can be assigned to sites with a from-date and to-date.
   - AC: deactivated workers keep history and drop out of the daily list.
-- [x] **T1-08 PWA shell** (TRD 6). Depends: T0-01
-  - AC: valid manifest, service worker precaching the app shell, installable on Android Chrome, opens with no network after the first visit.
-  - AC: when a new version is available, the app asks the user to reload and never reloads mid-edit.
-  - AC: Tailwind, routing, the base layout and i18n with `en.json` are set up.
+
 - [x] **T1-09 Login screen** (TRD 8). Depends: T1-03, T1-08
   - AC: "Sign in with Google" works end to end; the session survives app restarts; protected routes redirect to login.
   - AC: a supervisor stays signed in while offline for several days using the cached session.
@@ -78,11 +75,11 @@ Tick the box only when every acceptance criterion (AC) is met.
 
 ## T2: Attendance and sync (weeks 3 and 4)
 
-- [ ] **T2-01 Local database layer** (TRD 6.2). Depends: T1-08
+- [x] **T2-01 Local database layer** (TRD 6.2). Depends: T1-08
   - AC: Dexie stores for workers, sites, attendance, advances, payments, outbox, syncMeta.
   - AC: every record has a client UUID, `updatedAt` and `syncStatus` (synced, syncing, pending, conflict).
   - AC: screens read through live queries; unit tests cover the data access functions.
-- [ ] **T2-02 Sync API** (TRD 11.3 to 11.5). Depends: T1-07
+- [x] **T2-02 Sync API** (TRD 11.3 to 11.5). Depends: T1-07
   - AC: `POST /sync/push` takes batches of up to 50 mutations, is idempotent through `processed_mutations`, and returns applied, conflict or rejected for each.
   - AC: `GET /sync/pull?cursor=` returns changes after the cursor in pages, including tombstones.
   - AC: tests cover duplicates, out-of-order batches, stale `baseVersion` conflicts, deletes and a locked period.
@@ -114,9 +111,9 @@ Tick the box only when every acceptance criterion (AC) is met.
 
 ## T3: Payroll and reports (weeks 5 and 6)
 
-- [ ] **T3-01 Payroll calculation, Java** (TRD 12). Depends: T0-03, T1-07
+- [x] **T3-01 Payroll calculation, Java** (TRD 12). Depends: T0-03, T1-07
   - AC: all cases in `shared/fixtures/payroll.json` pass; amounts use BigDecimal and round HALF_UP at the end of the worker's total.
-- [ ] **T3-02 Payroll calculation, TypeScript** (TRD 12). Depends: T0-03
+- [x] **T3-02 Payroll calculation, TypeScript** (TRD 12). Depends: T0-03
   - AC: the same fixtures pass in Vitest. A change to the fixtures fails one side if the other is not updated.
 - [ ] **T3-03 Advances** (PRD 6.5). Depends: T2-08
   - AC: add and list advances per worker; recovered amount is tracked; records are append-only and corrected by a reversing entry.

@@ -1,0 +1,60 @@
+import { useEffect, useState } from 'react';
+import { liveQuery } from 'dexie';
+import { db, type AttendanceDatabase } from './database';
+import {
+  countUnsyncedChanges,
+  listActiveSites,
+  listActiveWorkers,
+  listAttendanceBySiteAndDate,
+} from './repositories';
+import type { AttendanceRecord, SiteRecord, WorkerRecord } from './types';
+
+export function useLiveQuery<T>(
+  querier: () => Promise<T> | T,
+  deps: readonly unknown[],
+  defaultValue: T
+): T {
+  const [value, setValue] = useState<T>(defaultValue);
+
+  useEffect(() => {
+    let cancelled = false;
+    const subscription = liveQuery(querier).subscribe({
+      next: (result) => {
+        if (!cancelled) {
+          setValue(result);
+        }
+      },
+    });
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
+
+  return value;
+}
+
+export function useActiveSites(database: AttendanceDatabase = db): SiteRecord[] {
+  return useLiveQuery(() => listActiveSites(database), [database], []);
+}
+
+export function useActiveWorkers(database: AttendanceDatabase = db): WorkerRecord[] {
+  return useLiveQuery(() => listActiveWorkers(database), [database], []);
+}
+
+export function useSiteAttendance(
+  siteId: string | null,
+  workDate: string,
+  database: AttendanceDatabase = db
+): AttendanceRecord[] {
+  return useLiveQuery(
+    () => (siteId ? listAttendanceBySiteAndDate(siteId, workDate, database) : []),
+    [siteId, workDate, database],
+    []
+  );
+}
+
+export function useUnsyncedCount(database: AttendanceDatabase = db): number {
+  return useLiveQuery(() => countUnsyncedChanges(database), [database], 0);
+}
