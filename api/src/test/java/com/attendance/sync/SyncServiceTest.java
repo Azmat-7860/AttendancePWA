@@ -1,0 +1,338 @@
+package com.attendance.sync;
+
+import com.attendance.attendance.entity.AttendanceStatus;
+import com.attendance.auth.security.UserPrincipal;
+import com.attendance.sync.dto.*;
+import com.attendance.sync.entity.PayrollPeriodStatus;
+import com.attendance.sync.entity.ProcessedMutation;
+import com.attendance.sync.repository.PayrollPeriodRepository;
+import com.attendance.sync.repository.ProcessedMutationRepository;
+import com.attendance.sync.service.SyncStore;
+import com.attendance.sync.serviceimpl.SyncServiceImpl;
+import com.attendance.tenant.TenantContext;
+import com.attendance.worker.entity.PayType;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.SimpleTransactionStatus;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class SyncServiceTest {
+
+    @Mock
+    private ProcessedMutationRepository processedMutationRepository;
+
+    @Mock
+    private PayrollPeriodRepository payrollPeriodRepository;
+
+    @Mock
+    private SyncStore syncStore;
+
+    @Mock
+    private PlatformTransactionManager transactionManager;
+
+    private SyncServiceImpl syncService;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    private final UUID orgId = UUID.randomUUID();
+    private final UUID ownerId = UUID.randomUUID();
+    private final UUID supervisorId = UUID.randomUUID();
+    private UserPrincipal ownerPrincipal;
+    private UserPrincipal supervisorPrincipal;
+
+    @BeforeEach
+    void setUp() {
+        lenient().when(transactionManager.getTransaction(any(TransactionDefinition.class)))
+                .thenReturn(new SimpleTransactionStatus());
+        syncService = new SyncServiceImpl(
+                processedMutationRepository,
+                payrollPeriodRepository,
+                syncStore,
+                transactionManager
+        );
+        TenantContext.setTenantId(orgId);
+        ownerPrincipal = new UserPrincipal(ownerId, orgId, "owner@acme.test", "OWNER");
+        supervisorPrincipal = new UserPrincipal(supervisorId, orgId, "sup@acme.test", "SUPERVISOR");
+    }
+
+    @AfterEach
+    void tearDown() {
+        TenantContext.clear();
+    }
+
+    @Test
+    @DisplayName("Duplicate mutationId is idempotent and returns stored result without re-applying")
+    void duplicateMutationIsIdempotent() {
+        UUID mutationId = UUID.randomUUID();
+        UUID attendanceId = UUID.randomUUID();
+        ProcessedMutation pm = new ProcessedMutation(mutationId, "applied");
+        pm.setOrganizationId(orgId);
+
+        SyncRecordDto existing = new SyncRecordDto(
+                "attendance", attendanceId, orgId, 10L,
+                Instant.now(), Instant.now(), null, Map.of("status", "PRESENT")
+        );
+
+        when(processedMutationRepository.findByOrganizationIdAndMutationId(orgId, mutationId))
+                .thenReturn(Optional.of(pm));
+        when(syncStore.findRecord(orgId, "attendance", attendanceId))
+                .thenReturn(Optional.of(existing));
+
+        ObjectNode payload = objectMapper.createObjectNode()
+                .put("workerId", UUID.randomUUID().toString())
+                .put("siteId", UUID.randomUUID().toString())
+                .put("workDate", "2026-11-18")
+                .put("status", "ABSENT");
+
+        SyncPushRequest request = new SyncPushRequest(List.of(
+                new SyncMutationRequest(mutationId, "attendance", attendanceId, "upsert", null, payload, Instant.now())
+        ));
+
+        SyncPushResponse response = syncService.push(request, supervisorPrincipal);
+
+        assertThat(response.results()).hasSize(1);
+        SyncMutationResult result = response.results().get(0);
+        assertThat(result.status()).isEqualTo(SyncMutationStatus.APPLIED);
+        assertThat(result.serverRecord()).isEqualTo(existing);
+        verify(syncStore, never()).insertAttendance(any(), any(), any(), any(), any(), any(), any(), any(), anyInt(), any(), any(), any());
+        verify(syncStore, never()).updateAttendance(any(), any(), any(), any(), any(), anyInt(), any(), any(), any());
+        verify(processedMutationRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Stale baseVersion on attendance returns conflict with current server record")
+    void staleBaseVersionReturnsConflict() {
+        UUID mutationId = UUID.randomUUID();
+        UUID attendanceId = UUID.randomUUID();
+        UUID workerId = UUID.randomUUID();
+        UUID siteId = UUID.randomUUID();
+
+        SyncRecordDto currentServer = new SyncRecordDto(
+                "attendance", attendanceId, orgId, 42L,
+                Instant.now(), Instant.now(), null,
+                Map.of("workerId", workerId, "siteId", siteId, "workDate", "2026-11-18", "status", "PRESENT")
+        );
+
+        when(processedMutationRepository.findByOrganizationIdAndMutationId(orgId, mutationId))
+                .thenReturn(Optional.empty());
+        when(syncStore.findRecord(orgId, "attendance", attendanceId))
+                .thenReturn(Optional.of(currentServer));
+        when(payrollPeriodRepository.existsLockedPeriodCoveringDate(orgId, PayrollPeriodStatus.LOCKED, LocalDate.of(2026, 11, 18)))
+                .thenReturn(false);
+
+        ObjectNode payload = objectMapper.createObjectNode()
+                .put("workerId", workerId.toString())
+                .put("siteId", siteId.toString())
+                .put("workDate", "2026-11-18")
+                .put("status", "ABSENT");
+
+        SyncPushRequest request = new SyncPushRequest(List.of(
+                new SyncMutationRequest(mutationId, "attendance", attendanceId, "upsert", 41L, payload, Instant.now())
+        ));
+
+        SyncPushResponse response = syncService.push(request, supervisorPrincipal);
+
+        assertThat(response.results()).hasSize(1);
+        SyncMutationResult result = response.results().get(0);
+        assertThat(result.status()).isEqualTo(SyncMutationStatus.CONFLICT);
+        assertThat(result.reason()).isEqualTo("STALE_VERSION");
+        assertThat(result.serverRecord()).isEqualTo(currentServer);
+        verify(syncStore, never()).updateAttendance(any(), any(), any(), any(), any(), anyInt(), any(), any(), any());
+        verify(processedMutationRepository).save(any(ProcessedMutation.class));
+    }
+
+    @Test
+    @DisplayName("Locked payroll period rejects supervisor attendance mutation with PERIOD_LOCKED, allows owner")
+    void lockedPeriodRejectsSupervisorAllowsOwner() {
+        UUID supMutationId = UUID.randomUUID();
+        UUID ownerMutationId = UUID.randomUUID();
+        UUID attendanceId = UUID.randomUUID();
+        UUID workerId = UUID.randomUUID();
+        UUID siteId = UUID.randomUUID();
+        LocalDate workDate = LocalDate.of(2026, 10, 15);
+
+        when(processedMutationRepository.findByOrganizationIdAndMutationId(eq(orgId), any()))
+                .thenReturn(Optional.empty());
+        when(payrollPeriodRepository.existsLockedPeriodCoveringDate(orgId, PayrollPeriodStatus.LOCKED, workDate))
+                .thenReturn(true);
+
+        ObjectNode payload = objectMapper.createObjectNode()
+                .put("workerId", workerId.toString())
+                .put("siteId", siteId.toString())
+                .put("workDate", workDate.toString())
+                .put("status", "PRESENT");
+
+        // Supervisor rejected
+        SyncPushResponse supResponse = syncService.push(
+                new SyncPushRequest(List.of(
+                        new SyncMutationRequest(supMutationId, "attendance", attendanceId, "upsert", null, payload, Instant.now())
+                )),
+                supervisorPrincipal
+        );
+        assertThat(supResponse.results().get(0).status()).isEqualTo(SyncMutationStatus.REJECTED);
+        assertThat(supResponse.results().get(0).reason()).isEqualTo("PERIOD_LOCKED");
+
+        // Owner allowed
+        when(syncStore.findRecord(orgId, "attendance", attendanceId)).thenReturn(Optional.empty());
+        when(syncStore.findAttendanceByNaturalKey(orgId, workerId, siteId, workDate)).thenReturn(Optional.empty());
+        when(syncStore.existsInTenant(orgId, "worker", workerId)).thenReturn(true);
+        when(syncStore.existsInTenant(orgId, "site", siteId)).thenReturn(true);
+        SyncRecordDto created = new SyncRecordDto(
+                "attendance", attendanceId, orgId, 50L, Instant.now(), Instant.now(), null, Map.of("status", "PRESENT")
+        );
+        when(syncStore.insertAttendance(eq(orgId), eq(attendanceId), eq(workerId), eq(siteId), eq(workDate),
+                eq(AttendanceStatus.PRESENT), isNull(), isNull(), eq(0), isNull(), eq(ownerId), any()))
+                .thenReturn(created);
+
+        SyncPushResponse ownerResponse = syncService.push(
+                new SyncPushRequest(List.of(
+                        new SyncMutationRequest(ownerMutationId, "attendance", attendanceId, "upsert", null, payload, Instant.now())
+                )),
+                ownerPrincipal
+        );
+        assertThat(ownerResponse.results().get(0).status()).isEqualTo(SyncMutationStatus.APPLIED);
+        assertThat(ownerResponse.results().get(0).serverRecord()).isEqualTo(created);
+    }
+
+    @Test
+    @DisplayName("Out-of-order worker LWW keeps newer server record when clientTime is older")
+    void outOfOrderWorkerLwwKeepsNewerRecord() {
+        UUID mutationId = UUID.randomUUID();
+        UUID workerId = UUID.randomUUID();
+        Instant serverUpdatedAt = Instant.parse("2026-11-18T12:00:00Z");
+        Instant olderClientTime = Instant.parse("2026-11-18T11:00:00Z");
+
+        SyncRecordDto newerServer = new SyncRecordDto(
+                "worker", workerId, orgId, 15L,
+                Instant.parse("2026-11-18T10:00:00Z"), serverUpdatedAt, null,
+                Map.of("name", "Ramesh Kumar", "payType", "DAILY", "rate", new BigDecimal("600.00"), "active", true)
+        );
+
+        when(processedMutationRepository.findByOrganizationIdAndMutationId(orgId, mutationId))
+                .thenReturn(Optional.empty());
+        when(syncStore.findRecord(orgId, "worker", workerId))
+                .thenReturn(Optional.of(newerServer));
+
+        ObjectNode stalePayload = objectMapper.createObjectNode()
+                .put("name", "Old Name");
+
+        SyncPushResponse response = syncService.push(
+                new SyncPushRequest(List.of(
+                        new SyncMutationRequest(mutationId, "worker", workerId, "upsert", null, stalePayload, olderClientTime)
+                )),
+                ownerPrincipal
+        );
+
+        assertThat(response.results().get(0).status()).isEqualTo(SyncMutationStatus.APPLIED);
+        assertThat(response.results().get(0).serverRecord()).isEqualTo(newerServer);
+        verify(syncStore, never()).updateWorker(any(), any(), any(), any(), any(), any(), any(), any(), anyBoolean(), any());
+    }
+
+    @Test
+    @DisplayName("Advances are append-only: updates and deletes are rejected with APPEND_ONLY_IMMUTABLE")
+    void advancesAreAppendOnly() {
+        UUID updateMutationId = UUID.randomUUID();
+        UUID deleteMutationId = UUID.randomUUID();
+        UUID advanceId = UUID.randomUUID();
+
+        SyncRecordDto existing = new SyncRecordDto(
+                "advance", advanceId, orgId, 20L, Instant.now(), Instant.now(), null,
+                Map.of("amount", new BigDecimal("500.00"))
+        );
+
+        when(processedMutationRepository.findByOrganizationIdAndMutationId(eq(orgId), any()))
+                .thenReturn(Optional.empty());
+        when(syncStore.findRecord(orgId, "advance", advanceId))
+                .thenReturn(Optional.of(existing));
+
+        ObjectNode payload = objectMapper.createObjectNode()
+                .put("workerId", UUID.randomUUID().toString())
+                .put("amount", 1000.00)
+                .put("advanceDate", "2026-11-18");
+
+        SyncPushResponse response = syncService.push(
+                new SyncPushRequest(List.of(
+                        new SyncMutationRequest(updateMutationId, "advance", advanceId, "upsert", null, payload, Instant.now()),
+                        new SyncMutationRequest(deleteMutationId, "advance", advanceId, "delete", null, null, Instant.now())
+                )),
+                ownerPrincipal
+        );
+
+        assertThat(response.results()).hasSize(2);
+        assertThat(response.results().get(0).status()).isEqualTo(SyncMutationStatus.REJECTED);
+        assertThat(response.results().get(0).reason()).isEqualTo("APPEND_ONLY_IMMUTABLE");
+        assertThat(response.results().get(1).status()).isEqualTo(SyncMutationStatus.REJECTED);
+        assertThat(response.results().get(1).reason()).isEqualTo("APPEND_ONLY_IMMUTABLE");
+    }
+
+    @Test
+    @DisplayName("Soft delete on attendance sets tombstone and requires matching baseVersion")
+    void softDeleteAttendanceChecksVersion() {
+        UUID mutationId = UUID.randomUUID();
+        UUID attendanceId = UUID.randomUUID();
+        Instant now = Instant.now();
+
+        SyncRecordDto existing = new SyncRecordDto(
+                "attendance", attendanceId, orgId, 30L, now, now, null,
+                Map.of("workDate", "2026-11-18", "status", "PRESENT")
+        );
+        SyncRecordDto tombstoned = new SyncRecordDto(
+                "attendance", attendanceId, orgId, 31L, now, now, now,
+                Map.of("workDate", "2026-11-18", "status", "PRESENT")
+        );
+
+        when(processedMutationRepository.findByOrganizationIdAndMutationId(orgId, mutationId))
+                .thenReturn(Optional.empty());
+        when(syncStore.findRecord(orgId, "attendance", attendanceId))
+                .thenReturn(Optional.of(existing));
+        when(payrollPeriodRepository.existsLockedPeriodCoveringDate(orgId, PayrollPeriodStatus.LOCKED, LocalDate.of(2026, 11, 18)))
+                .thenReturn(false);
+        when(syncStore.softDelete(eq(orgId), eq("attendance"), eq(attendanceId), any()))
+                .thenReturn(Optional.of(tombstoned));
+
+        SyncPushResponse response = syncService.push(
+                new SyncPushRequest(List.of(
+                        new SyncMutationRequest(mutationId, "attendance", attendanceId, "delete", 30L, null, now)
+                )),
+                supervisorPrincipal
+        );
+
+        assertThat(response.results().get(0).status()).isEqualTo(SyncMutationStatus.APPLIED);
+        assertThat(response.results().get(0).serverRecord().deletedAt()).isNotNull();
+        assertThat(response.results().get(0).serverRecord().serverVersion()).isEqualTo(31L);
+    }
+
+    @Test
+    @DisplayName("Pull delegates to SyncStore with authenticated TenantContext organizationId")
+    void pullUsesTenantContext() {
+        SyncPullResponse expected = new SyncPullResponse(List.of(), 5L, false);
+        when(syncStore.pullChanges(orgId, 5L, 100)).thenReturn(expected);
+
+        SyncPullResponse actual = syncService.pull(5L, 100);
+
+        assertThat(actual).isEqualTo(expected);
+        verify(syncStore).pullChanges(orgId, 5L, 100);
+    }
+}
