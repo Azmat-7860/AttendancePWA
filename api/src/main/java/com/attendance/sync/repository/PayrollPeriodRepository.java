@@ -29,4 +29,14 @@ public interface PayrollPeriodRepository extends JpaRepository<PayrollPeriod, UU
     );
 
     List<PayrollPeriod> findByOrganizationId(UUID organizationId);
+
+    List<PayrollPeriod> findByOrganizationIdAndDeletedAtIsNullOrderByStartDateDesc(UUID organizationId);
+
+    java.util.Optional<PayrollPeriod> findByIdAndOrganizationIdAndDeletedAtIsNull(UUID id, UUID organizationId);
+
+    boolean existsByOrganizationIdAndStartDateAndEndDateAndDeletedAtIsNull(
+            UUID organizationId,
+            LocalDate startDate,
+            LocalDate endDate
+    );
 }

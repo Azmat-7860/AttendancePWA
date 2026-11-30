@@ -38,7 +38,9 @@ postgres-data/
 
 # Documentation & Agent Instructions
 AGENTS.md
-docs/
+docs/TRD.md
+docs/TASK.md
+docs
 
 # AI Prompts
 prompt/
@@ -52,3 +54,4 @@ prompts/
 *prompt*.yaml
 *prompt*.yml
 .env.example
+.agents 

@@ -99,6 +99,17 @@ All strings use react-i18next keys. Ship en.json now; hi.json and or.json are ad
 
 Tap targets of at least 48 px, one-handed layout, high contrast for sunlight, one tap per worker on the attendance screen, and a Mark all present action.
 
+### 6.6 Client Branding & Visual Identity (JME)
+
+- **Client**: **Jay Mahaveer Engineers (`JME`)** — *"Where Steel Meets Skill"* (steel & iron construction).
+- **Color Palette** (defined in `web/tailwind.config.js`):
+  - Brand Primary (`brand-600` / `brand-700`): `#E83E18` / `#C93210` (Molten Safety Orange-Red) for primary CTAs, active navigation, and focus rings.
+  - Structural Dark (`steel-800` / `steel-700`): `#2D3135` / `#3D4043` (Gunmetal Steel) for top bars, headers, and high-contrast text.
+  - Surface (`steel-50`): `#F4F5F6` with `#FFFFFF` cards for outdoor sunlight legibility.
+  - Semantic Isolation: Sync status colors (green, blue, amber, red) and attendance status colors remain strictly separate from brand accents.
+- **Typography**: `Barlow Condensed` for headings/display (`font-display`) and `Inter` for UI/body (`font-sans`) with `tabular-nums` on monetary and count fields.
+- **PWA & Brand Assets** (`web/public/`): `favicon.svg`, `pwa-192x192.png`, `pwa-512x512.png`, and `apple-touch-icon.png` (manifest `theme_color: #2D3135`, `background_color: #F4F5F6`).
+
 ## 7. Backend Design
 
 - Package by feature: auth, org, site, worker, attendance, payroll, advance, sync, notification, report, email, audit. Each feature follows controller, service, repository.

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from './useAuth';
 import { Shield, UserCheck, AlertCircle, Sparkles, Loader2 } from 'lucide-react';
 import { SiteIllustrationScene } from './SiteIllustrationScene';
+import { JmeLogo } from '../../components/common/JmeLogo';
 
 declare global {
   interface Window {
@@ -73,13 +74,14 @@ export const LoginScreen: React.FC = () => {
 
       {/* TOP: Compact Brand Header floating in the upper sky */}
       <div className="relative z-10 w-full pt-4 sm:pt-7 px-4 text-center">
-        <div className="w-9 h-9 sm:w-11 sm:h-11 bg-emerald-500/20 border border-emerald-400/35 backdrop-blur-md rounded-xl sm:rounded-2xl mx-auto flex items-center justify-center text-emerald-300 text-sm sm:text-base font-black shadow-lg shadow-emerald-950/50 mb-1.5">
-          WA
-        </div>
-        <h1 className="text-xl sm:text-3xl font-extrabold text-white tracking-tight drop-shadow">
+        <JmeLogo animated className="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-2xl mb-2" />
+        <h1 className="font-display text-2xl sm:text-4xl font-extrabold text-white uppercase tracking-wide drop-shadow">
           {t('app.title')}
         </h1>
-        <p className="text-[11px] sm:text-sm text-slate-300 mt-0.5 max-w-xs mx-auto leading-snug">
+        <p className="text-[11px] sm:text-xs font-semibold text-brand-400 uppercase tracking-widest mt-0.5">
+          {t('app.tagline')}
+        </p>
+        <p className="text-[11px] sm:text-sm text-slate-300 mt-1 max-w-xs mx-auto leading-snug">
           {t('auth.signInSubtitle')}
         </p>
       </div>
@@ -105,11 +107,11 @@ export const LoginScreen: React.FC = () => {
           <button
             onClick={handleSimulatedGoogleLogin}
             disabled={isLoading}
-            className="w-full min-h-[48px] flex items-center justify-center space-x-3 bg-white/15 hover:bg-white/20 active:scale-[0.99] border border-white/25 text-white font-bold rounded-2xl backdrop-blur-md shadow-lg transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-emerald-400/30 disabled:opacity-60"
+            className="w-full min-h-[48px] flex items-center justify-center space-x-3 bg-white/15 hover:bg-white/20 active:scale-[0.99] border border-white/25 text-white font-bold rounded-2xl backdrop-blur-md shadow-lg transition-all duration-200 focus:outline-none focus:ring-4 focus:ring-brand-500/40 disabled:opacity-60"
           >
             {isLoading ? (
               <div className="flex items-center space-x-2 text-slate-100">
-                <Loader2 className="w-5 h-5 animate-spin text-emerald-400" />
+                <Loader2 className="w-5 h-5 animate-spin text-brand-400" />
                 <span className="text-sm font-semibold">{t('auth.loggingIn')}</span>
               </div>
             ) : (

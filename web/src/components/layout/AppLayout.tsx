@@ -3,6 +3,7 @@ import { Outlet, NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../features/auth/useAuth';
 import { SyncStatusBar } from '../common/SyncStatusBar';
+import { JmeLogo } from '../common/JmeLogo';
 import {
   CalendarCheck,
   Users,
@@ -19,23 +20,21 @@ export const AppLayout: React.FC = () => {
   const isOwner = user?.role === 'OWNER';
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900 pb-20 md:pb-0">
+    <div className="min-h-screen bg-steel-50 flex flex-col text-steel-900 pb-20 md:pb-0">
       {/* 1. Global Offline-Sync Status Indicator */}
       <SyncStatusBar status="synced" />
 
-      {/* 2. Top Header Bar (High Contrast for Sunlight) */}
-      <header className="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+      {/* 2. Top Header Bar (High Contrast Gunmetal Steel for Sunlight) */}
+      <header className="bg-steel-800 text-white shadow-md border-b-2 border-brand-600 sticky top-0 z-30">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center font-bold text-white shadow-inner">
-              WA
-            </div>
+          <div className="flex items-center space-x-2.5">
+            <JmeLogo className="w-9 h-9 rounded-lg shadow-md flex-shrink-0" />
             <div>
-              <h1 className="text-base font-bold tracking-tight leading-tight">
+              <h1 className="font-display text-lg font-extrabold tracking-wide uppercase leading-tight">
                 {t('app.title')}
               </h1>
-              <p className="text-[11px] text-slate-400 leading-none">
-                Acme Constructions
+              <p className="text-[11px] text-slate-300 leading-none tracking-wide">
+                {t('app.tagline')}
               </p>
             </div>
           </div>
@@ -94,7 +93,7 @@ export const AppLayout: React.FC = () => {
             end
             className={({ isActive }) =>
               `flex flex-col items-center justify-center w-full min-h-[48px] py-1 text-[11px] font-semibold transition-colors ${
-                isActive ? 'text-emerald-700 font-bold' : 'text-slate-500 hover:text-slate-900'
+                isActive ? 'text-brand-600 font-bold' : 'text-slate-500 hover:text-steel-900'
               }`
             }
           >
@@ -106,7 +105,7 @@ export const AppLayout: React.FC = () => {
             to="/workers"
             className={({ isActive }) =>
               `flex flex-col items-center justify-center w-full min-h-[48px] py-1 text-[11px] font-semibold transition-colors ${
-                isActive ? 'text-emerald-700 font-bold' : 'text-slate-500 hover:text-slate-900'
+                isActive ? 'text-brand-600 font-bold' : 'text-slate-500 hover:text-steel-900'
               }`
             }
           >
@@ -118,7 +117,7 @@ export const AppLayout: React.FC = () => {
             to="/sites"
             className={({ isActive }) =>
               `flex flex-col items-center justify-center w-full min-h-[48px] py-1 text-[11px] font-semibold transition-colors ${
-                isActive ? 'text-emerald-700 font-bold' : 'text-slate-500 hover:text-slate-900'
+                isActive ? 'text-brand-600 font-bold' : 'text-slate-500 hover:text-steel-900'
               }`
             }
           >
@@ -130,7 +129,7 @@ export const AppLayout: React.FC = () => {
             to="/team"
             className={({ isActive }) =>
               `flex flex-col items-center justify-center w-full min-h-[48px] py-1 text-[11px] font-semibold transition-colors ${
-                isActive ? 'text-emerald-700 font-bold' : 'text-slate-500 hover:text-slate-900'
+                isActive ? 'text-brand-600 font-bold' : 'text-slate-500 hover:text-steel-900'
               }`
             }
           >

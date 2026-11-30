@@ -12,8 +12,8 @@ export const SiteIllustrationScene: React.FC = () => {
       className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden bg-gradient-to-b from-slate-950 via-[#0f172a] to-[#1e293b]"
       aria-hidden="true"
     >
-      {/* Full-Viewport Ambient Dusk & Emerald Glows */}
-      <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-72 rounded-full bg-emerald-500/10 blur-3xl" />
+      {/* Full-Viewport Ambient Dusk & Molten Steel Glows */}
+      <div className="absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-72 rounded-full bg-brand-500/15 blur-3xl" />
       <div className="absolute bottom-12 left-1/3 w-96 h-64 rounded-full bg-amber-500/15 blur-3xl" />
 
       {/* Full-Height Transparent SVG Scene anchored to bottom */}
@@ -297,6 +297,15 @@ export const SiteIllustrationScene: React.FC = () => {
             <path d="M313.5 92.5 C313.5 84, 328.5 84, 328.5 92.5 Z" fill="url(#helmetWhite)" />
             <path d="M318.5 85 L322.5 85 L322 91 L319 91 Z" fill="#38bdf8" />
             <path d="M311 92.8 L329.5 92" stroke="#0284c7" strokeWidth="1.9" strokeLinecap="round" />
+          </g>
+
+          {/* Subtle Welding Sparks Rising Over Steel Structure */}
+          <g aria-hidden="true">
+            <circle cx="96" cy="84" r="1.4" fill="#fb923c" className="anim-weld-spark-1" />
+            <circle cx="101" cy="86" r="1.1" fill="#fde047" className="anim-weld-spark-2" />
+            <circle cx="92" cy="88" r="1.2" fill="#f97316" className="anim-weld-spark-3" />
+            <circle cx="268" cy="78" r="1.3" fill="#fb923c" className="anim-weld-spark-2" />
+            <circle cx="274" cy="82" r="1.1" fill="#fde047" className="anim-weld-spark-1" />
           </g>
         </g>
       </svg>

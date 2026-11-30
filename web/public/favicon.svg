@@ -1,4 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
-  <rect width="512" height="512" rx="128" fill="#047857"/>
-  <path d="M156 256L226 326L356 186" stroke="white" stroke-width="48" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="14" fill="#2D3135"/>
+  <path d="M10 42.5C21.5 33.5 37.5 30.8 54 34.5c-15.5-1.1-29.8 2.8-41.2 11.2L10 42.5Z" fill="#E83E18"/>
+  <text x="32" y="31" text-anchor="middle" font-family="Arial Black, sans-serif" font-weight="900" font-size="22" fill="#E83E18" letter-spacing="1">JME</text>
+  <text x="32" y="53" text-anchor="middle" font-family="Arial, sans-serif" font-weight="700" font-size="7.5" fill="#F4F5F6" letter-spacing="1.2">ENGINEERS</text>
 </svg>

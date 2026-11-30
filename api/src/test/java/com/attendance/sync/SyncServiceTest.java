@@ -1,6 +1,7 @@
 package com.attendance.sync;
 
 import com.attendance.attendance.entity.AttendanceStatus;
+import com.attendance.audit.service.AuditService;
 import com.attendance.auth.security.UserPrincipal;
 import com.attendance.sync.dto.*;
 import com.attendance.sync.entity.PayrollPeriodStatus;
@@ -51,6 +52,9 @@ class SyncServiceTest {
     private SyncStore syncStore;
 
     @Mock
+    private AuditService auditService;
+
+    @Mock
     private PlatformTransactionManager transactionManager;
 
     private SyncServiceImpl syncService;
@@ -70,6 +74,7 @@ class SyncServiceTest {
                 processedMutationRepository,
                 payrollPeriodRepository,
                 syncStore,
+                auditService,
                 transactionManager
         );
         TenantContext.setTenantId(orgId);

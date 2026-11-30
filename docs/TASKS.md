@@ -127,7 +127,7 @@ Tick the box only when every acceptance criterion (AC) is met.
 - [ ] **T3-07 On-device reports and export** (PRD 6.7). Depends: T2-09
   - AC: daily, weekly and monthly attendance, per-worker and per-site summaries work offline.
   - AC: export to CSV and PDF, and share through the phone's share sheet.
-- [ ] **T3-08 Audit log** (TRD 9, 15). Depends: T2-02
+- [x] **T3-08 Audit log** (TRD 9, 15). Depends: T2-02
   - AC: attendance edits and payroll changes record who, when, and old and new values; a record's history can be viewed.
 
 ## T4: Monthly report, hardening and pilot (weeks 7 and 8)

@@ -15,8 +15,8 @@ const ProtectedRoutes: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center text-white text-sm">
-        <div className="animate-spin w-6 h-6 border-2 border-emerald-500 border-t-transparent rounded-full mr-3"></div>
+      <div className="min-h-screen bg-steel-900 flex items-center justify-center text-white text-sm">
+        <div className="animate-spin w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full mr-3"></div>
         <span>Loading session...</span>
       </div>
     );

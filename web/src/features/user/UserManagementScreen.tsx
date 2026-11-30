@@ -110,7 +110,7 @@ export const UserManagementScreen: React.FC = () => {
         {isOwner ? (
           <button
             onClick={() => setIsModalOpen(true)}
-            className="inline-flex items-center justify-center space-x-2 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-bold px-4 py-2.5 rounded-xl shadow text-xs min-h-[48px] transition-all"
+            className="inline-flex items-center justify-center space-x-2 bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white font-bold px-4 py-2.5 rounded-xl shadow text-xs min-h-[48px] transition-all"
           >
             <UserPlus className="w-4 h-4" />
             <span>{t('team.inviteButton')}</span>
@@ -244,7 +244,7 @@ export const UserManagementScreen: React.FC = () => {
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder={t('team.inviteNamePlaceholder')}
-                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
                 />
               </div>
 
@@ -258,7 +258,7 @@ export const UserManagementScreen: React.FC = () => {
                   value={newEmail}
                   onChange={(e) => setNewEmail(e.target.value)}
                   placeholder={t('team.inviteEmailPlaceholder')}
-                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none"
                 />
               </div>
 
@@ -271,7 +271,7 @@ export const UserManagementScreen: React.FC = () => {
                   onChange={(e) =>
                     setNewRole(e.target.value as 'OWNER' | 'SUPERVISOR')
                   }
-                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none bg-white"
+                  className="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none bg-white"
                 >
                   <option value="SUPERVISOR">{t('team.roleSupervisor')}</option>
                   <option value="OWNER">{t('team.roleOwner')}</option>
@@ -288,7 +288,7 @@ export const UserManagementScreen: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl shadow min-h-[48px]"
+                  className="px-5 py-2.5 text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow min-h-[48px]"
                 >
                   {t('team.sendInvite')}
                 </button>

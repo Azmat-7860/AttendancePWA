@@ -106,8 +106,8 @@ export const WorkersScreen: React.FC = () => {
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-sm gap-3">
         <div>
-          <h2 className="text-xl font-bold text-slate-900 flex items-center space-x-2">
-            <Users className="w-5 h-5 text-emerald-700" />
+          <h2 className="text-xl font-bold text-steel-900 flex items-center space-x-2">
+            <Users className="w-5 h-5 text-brand-600" />
             <span>{t('workers.title')}</span>
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">{t('workers.subtitle')}</p>
@@ -116,7 +116,7 @@ export const WorkersScreen: React.FC = () => {
         {isOwner && (
           <button
             onClick={() => setIsModalOpen(true)}
-            className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-xs px-4 py-3 rounded-xl shadow min-h-[48px] flex items-center justify-center space-x-1.5 transition-all w-full sm:w-auto"
+            className="bg-brand-600 hover:bg-brand-700 active:bg-brand-800 text-white font-bold text-xs px-4 py-3 rounded-xl shadow min-h-[48px] flex items-center justify-center space-x-1.5 transition-all w-full sm:w-auto"
           >
             <Plus className="w-4 h-4" />
             <span>{t('workers.addWorkerButton')}</span>
@@ -152,7 +152,7 @@ export const WorkersScreen: React.FC = () => {
                 )}
               </div>
               <div className="text-right">
-                <span className="text-sm font-extrabold text-emerald-800 block">
+                <span className="text-sm font-extrabold text-steel-900 tabular-nums block">
                   ₹{w.rate}
                 </span>
                 <span className="text-[10px] text-slate-400 uppercase font-semibold">
@@ -223,7 +223,7 @@ export const WorkersScreen: React.FC = () => {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t('workers.namePlaceholder')}
-                  className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-600"
                 />
               </div>
 
@@ -237,7 +237,7 @@ export const WorkersScreen: React.FC = () => {
                     value={skill}
                     onChange={(e) => setSkill(e.target.value)}
                     placeholder={t('workers.skillPlaceholder')}
-                    className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-600"
                   />
                 </div>
 
@@ -250,7 +250,7 @@ export const WorkersScreen: React.FC = () => {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder={t('workers.phonePlaceholder')}
-                    className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-600"
                   />
                 </div>
               </div>
@@ -263,7 +263,7 @@ export const WorkersScreen: React.FC = () => {
                   <select
                     value={payType}
                     onChange={(e) => setPayType(e.target.value as 'DAILY' | 'HOURLY' | 'MONTHLY')}
-                    className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600 bg-white"
+                    className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-600 bg-white"
                   >
                     <option value="DAILY">{t('workers.payTypeDaily')}</option>
                     <option value="HOURLY">{t('workers.payTypeHourly')}</option>
@@ -283,7 +283,7 @@ export const WorkersScreen: React.FC = () => {
                     value={rate}
                     onChange={(e) => setRate(e.target.value)}
                     placeholder={t('workers.ratePlaceholder')}
-                    className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-brand-600"
                   />
                 </div>
               </div>
@@ -298,7 +298,7 @@ export const WorkersScreen: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl shadow min-h-[48px] flex items-center space-x-1"
+                  className="px-5 py-2.5 text-xs font-bold bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow min-h-[48px] flex items-center space-x-1"
                 >
                   <CheckCircle2 className="w-4 h-4 mr-1" />
                   <span>{t('workers.saveWorker')}</span>

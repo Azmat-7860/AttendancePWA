@@ -1,7 +1,9 @@
 {
   "app": {
-    "title": "Worker Attendance",
-    "subtitle": "Contractor & Supervisor Attendance Management",
+    "title": "Jay Mahaveer Engineers",
+    "shortTitle": "JME Attendance",
+    "tagline": "Where Steel Meets Skill",
+    "subtitle": "Steel & Iron Construction Attendance Portal",
     "offlineNotice": "Working in Offline Safety Mode"
   },
   "nav": {
@@ -96,6 +98,67 @@
     "reactivate": "Reactivate",
     "supervisorNotice": "Supervisors can view worker details and assigned crews. Only Owners can add workers or adjust wage rates.",
     "noWorkers": "No workers registered."
+  },
+  "attendance": {
+    "title": "Attendance",
+    "subtitle": "Mark daily attendance for your crew",
+    "today": "Today",
+    "jumpToToday": "Go to Today",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "selectSite": "Select site",
+    "searchPlaceholder": "Search worker or trade...",
+    "clearSearch": "Clear search",
+    "noMatchingWorkers": "No workers match your filter",
+    "resetFilter": "Show all workers",
+    "noSites": "No sites available. Create one first.",
+    "emptyTitle": "No Job Sites Yet",
+    "emptyDescription": "Create your first job site to start marking daily attendance for your construction crew.",
+    "goToSites": "Create a Site",
+    "noWorkers": "No workers found for this site.",
+    "noWorkersTitle": "No Workers Assigned",
+    "noWorkersDescription": "Add workers to your roster and assign them to this site to begin tracking attendance.",
+    "goToWorkers": "Add Workers",
+    "activeRoster": "Active Roster: {{count}} Workers",
+    "markedCount": "{{marked}} of {{total}} marked",
+    "unmarkedCount": "{{count}} unmarked",
+    "markAllPresent": "Mark All Present",
+    "overtimeNote": "Overtime & Note",
+    "overtimeHours": "Overtime Hours",
+    "otBadge": "+{{hours}}h OT",
+    "otQuickClear": "Clear",
+    "otQuickPreset": "+{{hours}}h",
+    "note": "Note",
+    "notePlaceholder": "Optional note about the day...",
+    "notSynced": "Not synced",
+    "save": "Save",
+    "perDay": "/day",
+    "perHour": "/hr",
+    "perMonth": "/mo",
+    "syncLabel": {
+      "synced": "Synced",
+      "syncing": "Syncing",
+      "pending": "Not synced",
+      "conflict": "Needs attention"
+    },
+    "filters": {
+      "all": "All",
+      "unmarked": "Unmarked",
+      "PRESENT": "Present",
+      "ABSENT": "Absent"
+    },
+    "summary": {
+      "PRESENT": "Present",
+      "ABSENT": "Absent",
+      "HALF_DAY": "Half-day",
+      "LEAVE": "Leave"
+    },
+    "status": {
+      "PRESENT": "P",
+      "ABSENT": "A",
+      "HALF_DAY": "½",
+      "LEAVE": "L"
+    }
   },
   "common": {
     "loading": "Loading...",

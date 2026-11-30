@@ -32,7 +32,7 @@ export const ReloadPrompt: React.FC = () => {
     >
       <div className="flex items-start justify-between">
         <div className="flex items-start space-x-3">
-          <div className="bg-emerald-500/20 text-emerald-400 p-2 rounded-xl mt-0.5">
+          <div className="bg-brand-500/20 text-brand-400 p-2 rounded-xl mt-0.5">
             <RefreshCw className="w-5 h-5 animate-spin" />
           </div>
           <div>
@@ -60,7 +60,7 @@ export const ReloadPrompt: React.FC = () => {
         </button>
         <button
           onClick={() => updateServiceWorker(true)}
-          className="text-xs font-bold px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl shadow min-h-[44px] flex items-center space-x-1.5"
+          className="text-xs font-bold px-4 py-2 bg-brand-600 hover:bg-brand-500 text-white rounded-xl shadow min-h-[44px] flex items-center space-x-1.5"
         >
           <span>Reload Now</span>
         </button>

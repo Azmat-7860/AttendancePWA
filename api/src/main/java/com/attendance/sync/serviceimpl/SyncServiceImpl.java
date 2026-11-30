@@ -1,6 +1,7 @@
 package com.attendance.sync.serviceimpl;
 
 import com.attendance.attendance.entity.AttendanceStatus;
+import com.attendance.audit.service.AuditService;
 import com.attendance.auth.security.UserPrincipal;
 import com.attendance.sync.dto.*;
 import com.attendance.sync.entity.PayrollPeriodStatus;
@@ -46,17 +47,20 @@ public class SyncServiceImpl implements SyncService {
     private final ProcessedMutationRepository processedMutationRepository;
     private final PayrollPeriodRepository payrollPeriodRepository;
     private final SyncStore syncStore;
+    private final AuditService auditService;
     private final TransactionTemplate requiresNewTx;
 
     public SyncServiceImpl(
             ProcessedMutationRepository processedMutationRepository,
             PayrollPeriodRepository payrollPeriodRepository,
             SyncStore syncStore,
+            AuditService auditService,
             PlatformTransactionManager transactionManager
     ) {
         this.processedMutationRepository = processedMutationRepository;
         this.payrollPeriodRepository = payrollPeriodRepository;
         this.syncStore = syncStore;
+        this.auditService = auditService;
         this.requiresNewTx = new TransactionTemplate(transactionManager);
         this.requiresNewTx.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -166,6 +170,7 @@ public class SyncServiceImpl implements SyncService {
             }
             SyncRecordDto deleted = syncStore.softDelete(orgId, "attendance", entityId, Instant.now())
                     .orElse(existing);
+            auditService.record("attendance", entityId, "DELETE", userId, existing.data(), deleted.data());
             return applied(mutation, "attendance", deleted);
         }
 
@@ -198,6 +203,7 @@ public class SyncServiceImpl implements SyncService {
             SyncRecordDto updated = syncStore.updateAttendance(
                     orgId, entityId, status, inTime, outTime, otMinutes, note, markedBy, Instant.now()
             );
+            auditService.record("attendance", entityId, "UPDATE", userId, existing.data(), updated.data());
             return applied(mutation, "attendance", updated);
         }
 
@@ -219,6 +225,7 @@ public class SyncServiceImpl implements SyncService {
                 orgId, entityId, workerId, siteId, workDate, status,
                 inTime, outTime, otMinutes, note, markedBy, Instant.now()
         );
+        auditService.record("attendance", entityId, "CREATE", userId, null, created.data());
         return applied(mutation, "attendance", created);
     }
 
@@ -421,6 +428,7 @@ public class SyncServiceImpl implements SyncService {
         SyncRecordDto created = syncStore.insertAdvance(
                 orgId, entityId, workerId, amount, advanceDate, note, recoveredAmount, Instant.now()
         );
+        auditService.record("advance", entityId, "CREATE", null, null, created.data());
         return applied(mutation, "advance", created);
     }
 
@@ -462,6 +470,7 @@ public class SyncServiceImpl implements SyncService {
                 orgId, entityId, workerId, periodStart, periodEnd,
                 gross, deductions, net, paidAmount, paidOn, mode, Instant.now()
         );
+        auditService.record("payment", entityId, "CREATE", null, null, created.data());
         return applied(mutation, "payment", created);
     }
 

@@ -6,7 +6,7 @@ import './i18n/config';
 describe('App', () => {
   it('renders login screen when unauthenticated', () => {
     render(<App />);
-    expect(screen.getByText('Worker Attendance')).toBeInTheDocument();
+    expect(screen.getByText('Jay Mahaveer Engineers')).toBeInTheDocument();
     expect(screen.getByText('Sign in as Owner (Alice)')).toBeInTheDocument();
   });
 });
