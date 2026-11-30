@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { AuthContext, Role, UserProfile } from './authContextDef';
+import { syncEngine } from '../../sync/syncEngine';
 import { logger } from '../../lib/logger';
 
 const STORAGE_KEY = 'attendance_session';
@@ -89,6 +90,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAccessToken(token);
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ user: sessionUser, accessToken: token }));
       logger.info('User successfully authenticated with Google:', sessionUser.id);
+      syncEngine.sync().catch((e) => {
+        logger.debug('Post-login sync deferred:', e);
+      });
     } finally {
       setIsLoading(false);
     }
@@ -110,6 +114,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setAccessToken(token);
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ user: sessionUser, accessToken: token }));
         logger.info('User authenticated via server dev-login for role:', role);
+        syncEngine.sync().catch((e) => {
+          logger.debug('Post-login sync deferred:', e);
+        });
         return;
       }
     } catch (e) {

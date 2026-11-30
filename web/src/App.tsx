@@ -4,6 +4,7 @@ import { AuthProvider } from './features/auth/AuthContext';
 import { useAuth } from './features/auth/useAuth';
 import { LoginScreen } from './features/auth/LoginScreen';
 import { AppLayout } from './components/layout/AppLayout';
+import { InitialLoadGate } from './components/layout/InitialLoadGate';
 import { AttendanceScreen } from './features/attendance/AttendanceScreen';
 import { WorkersScreen } from './features/workers/WorkersScreen';
 import { SitesScreen } from './features/sites/SitesScreen';
@@ -26,7 +27,11 @@ const ProtectedRoutes: React.FC = () => {
     return <Navigate to="/login" replace />;
   }
 
-  return <AppLayout />;
+  return (
+    <InitialLoadGate>
+      <AppLayout />
+    </InitialLoadGate>
+  );
 };
 
 const AuthRoute: React.FC = () => {

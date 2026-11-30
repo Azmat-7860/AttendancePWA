@@ -83,11 +83,11 @@ Tick the box only when every acceptance criterion (AC) is met.
   - AC: `POST /sync/push` takes batches of up to 50 mutations, is idempotent through `processed_mutations`, and returns applied, conflict or rejected for each.
   - AC: `GET /sync/pull?cursor=` returns changes after the cursor in pages, including tombstones.
   - AC: tests cover duplicates, out-of-order batches, stale `baseVersion` conflicts, deletes and a locked period.
-- [ ] **T2-03 Client sync engine** (TRD 11.1 to 11.6). Depends: T2-01, T2-02
+- [x] **T2-03 Client sync engine** (TRD 11.1 to 11.6). Depends: T2-01, T2-02
   - AC: saving writes to IndexedDB and the outbox, then sync starts about 2 seconds later; saves within that window go together.
   - AC: sync also runs on app open, on focus, when the browser goes online, and every 60 seconds.
   - AC: failures retry with exponential backoff and jitter (2 seconds up to 5 minutes); the outbox survives restarts.
-- [ ] **T2-04 Initial load** (TRD 11.4). Depends: T2-03
+- [x] **T2-04 Initial load** (TRD 11.4). Depends: T2-03
   - AC: first sign-in pulls sites and workers into IndexedDB and shows them without further network calls.
 - [ ] **T2-05 Mark Attendance screen** (PRD 6.3, TRD 6). Depends: T2-04
   - AC: choose a site and date; see the active workers for that site; one tap sets a status (Present, Absent, Half-day, Leave).

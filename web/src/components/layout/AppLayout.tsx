@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Outlet, NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../features/auth/useAuth';
+import { syncEngine, useSyncStatus } from '../../sync';
 import { SyncStatusBar } from '../common/SyncStatusBar';
 import { JmeLogo } from '../common/JmeLogo';
 import {
@@ -16,13 +17,30 @@ import {
 export const AppLayout: React.FC = () => {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
+  const syncStatus = useSyncStatus();
+
+  useEffect(() => {
+    syncEngine.start();
+    return () => {
+      syncEngine.stop();
+    };
+  }, []);
 
   const isOwner = user?.role === 'OWNER';
+
+  const syncState: 'synced' | 'syncing' | 'notSynced' | 'needsAttention' =
+    syncStatus.conflictCount > 0
+      ? 'needsAttention'
+      : syncStatus.isSyncing
+        ? 'syncing'
+        : syncStatus.pendingCount > 0
+          ? 'notSynced'
+          : 'synced';
 
   return (
     <div className="min-h-screen bg-steel-50 flex flex-col text-steel-900 pb-20 md:pb-0">
       {/* 1. Global Offline-Sync Status Indicator */}
-      <SyncStatusBar status="synced" />
+      <SyncStatusBar status={syncState} pendingCount={syncStatus.pendingCount} />
 
       {/* 2. Top Header Bar (High Contrast Gunmetal Steel for Sunlight) */}
       <header className="bg-steel-800 text-white shadow-md border-b-2 border-brand-600 sticky top-0 z-30">

@@ -1,4 +1,5 @@
 import { db, generateUuid, nowIso, type AttendanceDatabase } from './database';
+import { syncEngine } from '../sync/syncEngine';
 import type {
   AdvanceRecord,
   AttendanceRecord,
@@ -36,6 +37,12 @@ function createOutboxEntry(
   };
 }
 
+function notifySync(database: AttendanceDatabase): void {
+  if (database === db) {
+    syncEngine.notifyMutation();
+  }
+}
+
 export async function listActiveSites(database: AttendanceDatabase = db): Promise<SiteRecord[]> {
   const all = await database.sites.toArray();
   return all.filter((s) => s.active && s.deletedAt === null).sort((a, b) => a.name.localeCompare(b.name));
@@ -61,7 +68,7 @@ export async function saveSiteOffline(
   database: AttendanceDatabase = db
 ): Promise<SiteRecord> {
   const timestamp = nowIso();
-  return database.transaction('rw', database.sites, database.outbox, async () => {
+  const result = await database.transaction('rw', database.sites, database.outbox, async () => {
     const existing = input.id ? await database.sites.get(input.id) : undefined;
     const id = existing?.id ?? input.id ?? generateUuid();
     const baseVersion = existing?.serverVersion ?? 0;
@@ -90,6 +97,8 @@ export async function saveSiteOffline(
     );
     return record;
   });
+  notifySync(database);
+  return result;
 }
 
 export async function listActiveWorkers(database: AttendanceDatabase = db): Promise<WorkerRecord[]> {
@@ -120,7 +129,7 @@ export async function saveWorkerOffline(
   database: AttendanceDatabase = db
 ): Promise<WorkerRecord> {
   const timestamp = nowIso();
-  return database.transaction('rw', database.workers, database.outbox, async () => {
+  const result = await database.transaction('rw', database.workers, database.outbox, async () => {
     const existing = input.id ? await database.workers.get(input.id) : undefined;
     const id = existing?.id ?? input.id ?? generateUuid();
     const baseVersion = existing?.serverVersion ?? 0;
@@ -159,6 +168,8 @@ export async function saveWorkerOffline(
     );
     return record;
   });
+  notifySync(database);
+  return result;
 }
 
 export async function softDeleteWorkerOffline(
@@ -183,6 +194,7 @@ export async function softDeleteWorkerOffline(
       createOutboxEntry('worker', workerId, 'delete', existing.serverVersion, {}, timestamp)
     );
   });
+  notifySync(database);
 }
 
 export async function listAttendanceBySiteAndDate(
@@ -216,7 +228,7 @@ export async function markAttendanceOffline(
   database: AttendanceDatabase = db
 ): Promise<AttendanceRecord> {
   const timestamp = nowIso();
-  return database.transaction('rw', database.attendance, database.outbox, async () => {
+  const result = await database.transaction('rw', database.attendance, database.outbox, async () => {
     const existing = await database.attendance
       .where('[workerId+siteId+workDate]')
       .equals([input.workerId, input.siteId, input.workDate])
@@ -259,6 +271,8 @@ export async function markAttendanceOffline(
     );
     return record;
   });
+  notifySync(database);
+  return result;
 }
 
 export async function markAllPresentOffline(
@@ -268,7 +282,7 @@ export async function markAllPresentOffline(
   database: AttendanceDatabase = db
 ): Promise<AttendanceRecord[]> {
   const timestamp = nowIso();
-  return database.transaction('rw', database.attendance, database.outbox, async () => {
+  const results = await database.transaction('rw', database.attendance, database.outbox, async () => {
     const results: AttendanceRecord[] = [];
     for (const workerId of workerIds) {
       const existing = await database.attendance
@@ -315,6 +329,8 @@ export async function markAllPresentOffline(
     }
     return results;
   });
+  notifySync(database);
+  return results;
 }
 
 export async function listAdvancesByWorker(
@@ -371,6 +387,7 @@ export async function addAdvanceOffline(
       )
     );
   });
+  notifySync(database);
   return record;
 }
 
@@ -434,6 +451,7 @@ export async function addPaymentOffline(
       )
     );
   });
+  notifySync(database);
   return record;
 }
 

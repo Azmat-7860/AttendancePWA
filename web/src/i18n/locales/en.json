@@ -18,7 +18,11 @@
     "synced": "All changes saved to server",
     "syncing": "Syncing changes...",
     "notSynced": "Unsynced changes stored on device",
-    "needsAttention": "Needs attention: retry required"
+    "needsAttention": "Needs attention: retry required",
+    "initialLoading": "Setting up your workspace...",
+    "initialLoadingSubtitle": "Downloading site rosters and active workers for offline use",
+    "initialLoadFailed": "Could not download organization data. Check your internet connection.",
+    "retryInitialLoad": "Retry Download"
   },
   "auth": {
     "signInTitle": "Sign In to Your Organization",
