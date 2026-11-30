@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Phone, Users, ShieldAlert, CheckCircle2, X, Briefcase } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
+import { SyncBadge } from '../../components/common/SyncBadge';
+import type { SyncStatus } from '../../db/types';
 
 interface WorkerItem {
   id: string;
@@ -11,6 +13,7 @@ interface WorkerItem {
   payType: 'DAILY' | 'HOURLY' | 'MONTHLY';
   rate: string;
   active: boolean;
+  syncStatus?: SyncStatus;
 }
 
 export const WorkersScreen: React.FC = () => {
@@ -134,23 +137,34 @@ export const WorkersScreen: React.FC = () => {
 
       {/* Workers Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {workers.map((w) => (
-          <div
-            key={w.id}
-            className={`bg-white p-4 rounded-xl border shadow-sm transition-all ${
-              w.active ? 'border-slate-200' : 'border-slate-200 bg-slate-50 opacity-75'
-            }`}
-          >
-            <div className="flex items-start justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-slate-900">{w.name}</h3>
-                {w.skill && (
-                  <span className="inline-flex items-center text-[10px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded mt-1">
-                    <Briefcase className="w-3 h-3 mr-1 text-slate-400" />
-                    {w.skill}
-                  </span>
-                )}
-              </div>
+        {workers.map((w) => {
+          const cardBorder =
+            w.syncStatus === 'pending'
+              ? 'border-amber-400 border-dashed border-2'
+              : w.syncStatus === 'conflict'
+                ? 'border-rose-500 border-2'
+                : 'border-slate-200';
+
+          return (
+            <div
+              key={w.id}
+              className={`bg-white p-4 rounded-xl border shadow-sm transition-all ${
+                w.active ? cardBorder : 'border-slate-200 bg-slate-50 opacity-75'
+              }`}
+            >
+              <div className="flex items-start justify-between">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-sm font-bold text-slate-900">{w.name}</h3>
+                    {w.syncStatus && <SyncBadge syncStatus={w.syncStatus} />}
+                  </div>
+                  {w.skill && (
+                    <span className="inline-flex items-center text-[10px] font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded mt-1">
+                      <Briefcase className="w-3 h-3 mr-1 text-slate-400" />
+                      {w.skill}
+                    </span>
+                  )}
+                </div>
               <div className="text-right">
                 <span className="text-sm font-extrabold text-steel-900 tabular-nums block">
                   ₹{w.rate}
@@ -187,8 +201,9 @@ export const WorkersScreen: React.FC = () => {
               )}
             </div>
           </div>
-        ))}
-      </div>
+        );
+      })}
+    </div>
 
       {/* Add Worker Modal */}
       {isModalOpen && (

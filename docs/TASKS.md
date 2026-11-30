@@ -89,18 +89,18 @@ Tick the box only when every acceptance criterion (AC) is met.
   - AC: failures retry with exponential backoff and jitter (2 seconds up to 5 minutes); the outbox survives restarts.
 - [x] **T2-04 Initial load** (TRD 11.4). Depends: T2-03
   - AC: first sign-in pulls sites and workers into IndexedDB and shows them without further network calls.
-- [ ] **T2-05 Mark Attendance screen** (PRD 6.3, TRD 6). Depends: T2-04
+- [x] **T2-05 Mark Attendance screen** (PRD 6.3, TRD 6). Depends: T2-04
   - AC: choose a site and date; see the active workers for that site; one tap sets a status (Present, Absent, Half-day, Leave).
   - AC: "Mark all present" works and exceptions can be changed after it.
   - AC: overtime hours and a note can be added; past dates can be viewed and backfilled.
   - AC: marking 20 workers takes under 30 seconds on a mid-range phone.
-- [ ] **T2-06 Sync status UI** (TRD 11.7). Depends: T2-05
+- [x] **T2-06 Sync status UI** (TRD 11.7). Depends: T2-05
   - AC: each attendance row and worker card shows a sync badge; Not synced rows have an amber dashed outline.
   - AC: the top bar shows green "All data synced", amber "N changes not synced" or red "N need attention".
   - AC: every state has an icon and a text label as well as a color.
   - AC: an item that stays Not synced for more than 10 minutes while the device is online becomes Needs attention.
   - AC: there is no manual sync button; Retry appears only for Needs attention items.
-- [ ] **T2-07 Conflict resolution** (TRD 11.5). Depends: T2-06
+- [x] **T2-07 Conflict resolution** (TRD 11.5). Depends: T2-06
   - AC: on a conflict the app shows both versions and the supervisor picks one; the choice is sent as a new mutation.
 - [ ] **T2-08 Worker and site screens** (PRD 6.2). Depends: T2-04
   - AC: list, search, add, edit, deactivate and assign workers; list, add and edit sites; all through the outbox and sync.

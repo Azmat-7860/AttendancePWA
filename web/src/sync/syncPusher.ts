@@ -134,6 +134,8 @@ export async function pushPendingMutations(
             await database.outbox.update(res.mutationId, {
               status: 'conflict',
               lastError: res.reason ?? 'Conflict detected',
+              serverPayload: res.serverRecord?.data ?? null,
+              serverVersion: res.serverRecord?.serverVersion ?? null,
             });
             await updateEntityStatus(
               database,

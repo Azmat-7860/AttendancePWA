@@ -67,6 +67,8 @@ export interface OutboxRecord {
   op: OutboxOp;
   baseVersion: number;
   payload: Record<string, unknown>;
+  serverPayload?: Record<string, unknown> | null;
+  serverVersion?: number | null;
   clientTime: string;
   status: OutboxStatus;
   retryCount: number;

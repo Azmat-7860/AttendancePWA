@@ -136,4 +136,46 @@ describe('SyncEngine (T2-03)', () => {
 
     unsubscribe();
   });
+
+  it('marks items older than 10 minutes as needing attention when online (TRD 11.7)', async () => {
+    // Mutation created 11 minutes ago
+    const elevenMinutesAgo = new Date(Date.now() - 11 * 60 * 1000).toISOString();
+    await testDb.outbox.put({
+      mutationId: crypto.randomUUID(),
+      entity: 'attendance',
+      entityId: crypto.randomUUID(),
+      op: 'upsert',
+      baseVersion: 1,
+      payload: {},
+      clientTime: elevenMinutesAgo,
+      status: 'pending',
+      retryCount: 3,
+      nextRetryAt: null,
+      lastError: null,
+      createdAt: elevenMinutesAgo,
+    });
+
+    // Fresh mutation created 1 minute ago
+    const oneMinuteAgo = new Date(Date.now() - 60 * 1000).toISOString();
+    await testDb.outbox.put({
+      mutationId: crypto.randomUUID(),
+      entity: 'attendance',
+      entityId: crypto.randomUUID(),
+      op: 'upsert',
+      baseVersion: 1,
+      payload: {},
+      clientTime: oneMinuteAgo,
+      status: 'pending',
+      retryCount: 0,
+      nextRetryAt: null,
+      lastError: null,
+      createdAt: oneMinuteAgo,
+    });
+
+    const status = await engine.getStatus();
+    // Fresh item is counted as pending
+    expect(status.pendingCount).toBe(1);
+    // Stale item (>10m) is escalated to conflictCount (needs attention)
+    expect(status.conflictCount).toBe(1);
+  });
 });

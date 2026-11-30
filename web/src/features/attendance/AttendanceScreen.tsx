@@ -7,28 +7,35 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
   MessageSquare,
-  CheckCircle,
-  RefreshCw,
-  AlertTriangle,
   X,
   HardHat,
   UserCheck,
   Pencil,
   Plus,
   Search,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   useActiveSites,
   useActiveWorkers,
   useSiteAttendance,
+  useAttendanceConflicts,
 } from '../../db/hooks';
 import {
   markAttendanceOffline,
   markAllPresentOffline,
 } from '../../db/repositories';
-import type { AttendanceStatus, SyncStatus, WorkerRecord } from '../../db/types';
+import type { AttendanceStatus, WorkerRecord } from '../../db/types';
+import { SyncBadge } from '../../components/common/SyncBadge';
+import {
+  ConflictResolutionModal,
+} from '../../components/common/ConflictResolutionModal';
+import {
+  resolveAttendanceConflict,
+  type AttendanceConflictItem,
+  type ResolutionChoice,
+} from '../../sync/conflictResolver';
 import { logger } from '../../lib/logger';
 
 type RosterFilter = 'ALL' | 'UNMARKED' | 'PRESENT' | 'ABSENT';
@@ -80,61 +87,6 @@ function statusStyles(status: AttendanceStatus, isActive: boolean): string {
       return base + 'bg-violet-600 text-white border border-violet-700 shadow-sm ring-2 ring-violet-400 ring-offset-1';
   }
 }
-
-interface SyncBadgeProps {
-  syncStatus: SyncStatus;
-}
-
-/**
- * Sync status badge: per AGENTS.md, always renders an icon AND a text label,
- * with sync colors confined to the badge and card outline.
- */
-const SyncBadge: React.FC<SyncBadgeProps> = ({ syncStatus }) => {
-  const { t } = useTranslation();
-
-  switch (syncStatus) {
-    case 'synced':
-      return (
-        <span
-          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-[10px] font-semibold text-emerald-700 flex-shrink-0"
-          title={t('sync.synced')}
-        >
-          <CheckCircle className="w-3 h-3" aria-hidden="true" />
-          <span>{t('attendance.syncLabel.synced')}</span>
-        </span>
-      );
-    case 'syncing':
-      return (
-        <span
-          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-[10px] font-semibold text-blue-700 flex-shrink-0"
-          title={t('sync.syncing')}
-        >
-          <RefreshCw className="w-3 h-3 animate-spin" aria-hidden="true" />
-          <span>{t('attendance.syncLabel.syncing')}</span>
-        </span>
-      );
-    case 'pending':
-      return (
-        <span
-          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-50 border border-amber-300 text-[10px] font-semibold text-amber-800 flex-shrink-0"
-          title={t('attendance.notSynced')}
-        >
-          <Clock className="w-3 h-3" aria-hidden="true" />
-          <span>{t('attendance.syncLabel.pending')}</span>
-        </span>
-      );
-    case 'conflict':
-      return (
-        <span
-          className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-rose-50 border border-rose-300 text-[10px] font-semibold text-rose-700 flex-shrink-0"
-          title={t('sync.needsAttention')}
-        >
-          <AlertTriangle className="w-3 h-3" aria-hidden="true" />
-          <span>{t('attendance.syncLabel.conflict')}</span>
-        </span>
-      );
-  }
-};
 
 interface OvertimeNoteModalProps {
   worker: WorkerRecord;
@@ -402,6 +354,10 @@ export const AttendanceScreen: React.FC = () => {
   // --- Overtime/Note Modal ---
   const [modalWorker, setModalWorker] = useState<WorkerRecord | null>(null);
 
+  // --- Active Conflicts ---
+  const conflicts = useAttendanceConflicts();
+  const [activeConflict, setActiveConflict] = useState<AttendanceConflictItem | null>(null);
+
   // --- Marking attendance ---
   const handleStatusTap = useCallback(
     async (worker: WorkerRecord, status: AttendanceStatus) => {
@@ -449,6 +405,20 @@ export const AttendanceScreen: React.FC = () => {
       setModalWorker(null);
     },
     [activeSiteId, workDate, modalWorker, attendanceMap]
+  );
+
+  const handleResolveConflict = useCallback(
+    async (choice: ResolutionChoice) => {
+      if (!activeConflict) return;
+      try {
+        await resolveAttendanceConflict(activeConflict.mutationId, choice);
+      } catch (err) {
+        logger.error('Failed to resolve conflict', err);
+      } finally {
+        setActiveConflict(null);
+      }
+    },
+    [activeConflict]
   );
 
   // --- Date navigation ---
@@ -586,6 +556,32 @@ export const AttendanceScreen: React.FC = () => {
           </select>
         </div>
       </div>
+
+      {/* ── Active Conflicts Warning Banner ── */}
+      {conflicts.length > 0 && (
+        <div className="bg-rose-50 border-2 border-rose-300 rounded-2xl p-4 flex items-center justify-between gap-3 shadow-sm">
+          <div className="flex items-center space-x-3">
+            <div className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-xs font-bold text-rose-950">
+                {t('conflict.bannerTitle')}
+              </h4>
+              <p className="text-[11px] text-rose-800">
+                {t('conflict.bannerSubtitle', { count: conflicts.length })}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveConflict(conflicts[0])}
+            className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-xs font-bold shadow min-h-[40px] flex items-center space-x-1.5 transition-colors flex-shrink-0"
+          >
+            <span>{t('conflict.reviewButton')}</span>
+          </button>
+        </div>
+      )}
 
       {/* ── Roster Summary & Mark All Present Banner ── */}
       <div className="bg-steel-800 rounded-2xl p-4 shadow-md border border-steel-700 relative overflow-hidden">
@@ -764,7 +760,21 @@ export const AttendanceScreen: React.FC = () => {
                       <span className="text-sm font-bold text-steel-900 truncate">
                         {worker.name}
                       </span>
-                      {syncStatus && <SyncBadge syncStatus={syncStatus} />}
+                      {syncStatus === 'conflict' ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const match = conflicts.find((c) => c.workerId === worker.id);
+                            if (match) setActiveConflict(match);
+                          }}
+                          className="focus:outline-none focus:ring-2 focus:ring-rose-500 rounded-md"
+                          aria-label="Review conflict"
+                        >
+                          <SyncBadge syncStatus="conflict" />
+                        </button>
+                      ) : (
+                        syncStatus && <SyncBadge syncStatus={syncStatus} />
+                      )}
                     </div>
                     <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5">
                       <span className="font-medium text-steel-700">{worker.skill}</span>
@@ -835,6 +845,15 @@ export const AttendanceScreen: React.FC = () => {
           currentNote={attendanceMap.get(modalWorker.id)?.note ?? null}
           onSave={handleOvertimeNoteSave}
           onClose={() => setModalWorker(null)}
+        />
+      )}
+
+      {/* ── Conflict Resolution Modal ── */}
+      {activeConflict && (
+        <ConflictResolutionModal
+          conflict={activeConflict}
+          onResolve={handleResolveConflict}
+          onClose={() => setActiveConflict(null)}
         />
       )}
     </div>

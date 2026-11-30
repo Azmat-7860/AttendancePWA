@@ -7,6 +7,7 @@ import {
   listActiveWorkers,
   listAttendanceBySiteAndDate,
 } from './repositories';
+import { listAttendanceConflicts, type AttendanceConflictItem } from '../sync/conflictResolver';
 import type { AttendanceRecord, SiteRecord, WorkerRecord } from './types';
 
 export function useLiveQuery<T>(
@@ -57,4 +58,8 @@ export function useSiteAttendance(
 
 export function useUnsyncedCount(database: AttendanceDatabase = db): number {
   return useLiveQuery(() => countUnsyncedChanges(database), [database], 0);
+}
+
+export function useAttendanceConflicts(database: AttendanceDatabase = db): AttendanceConflictItem[] {
+  return useLiveQuery(() => listAttendanceConflicts(database), [database], []);
 }

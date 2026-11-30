@@ -40,7 +40,12 @@ export const AppLayout: React.FC = () => {
   return (
     <div className="min-h-screen bg-steel-50 flex flex-col text-steel-900 pb-20 md:pb-0">
       {/* 1. Global Offline-Sync Status Indicator */}
-      <SyncStatusBar status={syncState} pendingCount={syncStatus.pendingCount} />
+      <SyncStatusBar
+        status={syncState}
+        pendingCount={syncStatus.pendingCount}
+        needsAttentionCount={syncStatus.conflictCount}
+        onRetry={() => syncEngine.sync()}
+      />
 
       {/* 2. Top Header Bar (High Contrast Gunmetal Steel for Sunlight) */}
       <header className="bg-steel-800 text-white shadow-md border-b-2 border-brand-600 sticky top-0 z-30">

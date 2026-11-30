@@ -233,18 +233,36 @@ export class SyncEngine {
   }
 
   async getStatus(): Promise<SyncEngineStatus> {
-    const pendingCount = await this.database.outbox
+    const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+    const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+
+    const pendingRecords = await this.database.outbox
       .where('status')
       .equals('pending')
-      .count();
-    const conflictCount = await this.database.outbox
+      .toArray();
+
+    // Any item that stays Not synced for more than 10 minutes while online becomes Needs attention (TRD 11.7)
+    let staleCount = 0;
+    let activePendingCount = 0;
+
+    for (const item of pendingRecords) {
+      if (isOnline && item.createdAt <= tenMinutesAgo) {
+        staleCount++;
+      } else {
+        activePendingCount++;
+      }
+    }
+
+    const explicitConflictCount = await this.database.outbox
       .where('status')
-      .equals('conflict')
+      .anyOf(['conflict', 'failed'])
       .count();
+
+    const conflictCount = explicitConflictCount + staleCount;
 
     return {
       isSyncing: this.isSyncing,
-      pendingCount,
+      pendingCount: activePendingCount,
       conflictCount,
       lastSyncedAt: this.lastSyncedAt,
       lastError: this.lastError,
