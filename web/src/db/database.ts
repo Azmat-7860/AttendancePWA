@@ -30,6 +30,9 @@ export class AttendanceDatabase extends Dexie {
       outbox: 'mutationId, entity, entityId, status, createdAt, nextRetryAt',
       syncMeta: 'key, updatedAt',
     });
+    this.version(2).stores({
+      workers: 'id, name, active, siteId, syncStatus, updatedAt, deletedAt',
+    });
   }
 }
 

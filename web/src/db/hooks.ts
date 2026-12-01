@@ -5,7 +5,11 @@ import {
   countUnsyncedChanges,
   listActiveSites,
   listActiveWorkers,
+  listAllSites,
+  listAllWorkers,
   listAttendanceBySiteAndDate,
+  listAttendanceByWorker,
+  listAttendanceByWorkerAndMonth,
 } from './repositories';
 import { listAttendanceConflicts, type AttendanceConflictItem } from '../sync/conflictResolver';
 import type { AttendanceRecord, SiteRecord, WorkerRecord } from './types';
@@ -40,8 +44,16 @@ export function useActiveSites(database: AttendanceDatabase = db): SiteRecord[] 
   return useLiveQuery(() => listActiveSites(database), [database], []);
 }
 
+export function useAllSites(database: AttendanceDatabase = db): SiteRecord[] {
+  return useLiveQuery(() => listAllSites(database), [database], []);
+}
+
 export function useActiveWorkers(database: AttendanceDatabase = db): WorkerRecord[] {
   return useLiveQuery(() => listActiveWorkers(database), [database], []);
+}
+
+export function useAllWorkers(database: AttendanceDatabase = db): WorkerRecord[] {
+  return useLiveQuery(() => listAllWorkers(database), [database], []);
 }
 
 export function useSiteAttendance(
@@ -52,6 +64,29 @@ export function useSiteAttendance(
   return useLiveQuery(
     () => (siteId ? listAttendanceBySiteAndDate(siteId, workDate, database) : []),
     [siteId, workDate, database],
+    []
+  );
+}
+
+export function useWorkerAttendance(
+  workerId: string | null,
+  database: AttendanceDatabase = db
+): AttendanceRecord[] {
+  return useLiveQuery(
+    () => (workerId ? listAttendanceByWorker(workerId, database) : []),
+    [workerId, database],
+    []
+  );
+}
+
+export function useWorkerMonthlyAttendance(
+  workerId: string | null,
+  monthKey: string,
+  database: AttendanceDatabase = db
+): AttendanceRecord[] {
+  return useLiveQuery(
+    () => (workerId && monthKey ? listAttendanceByWorkerAndMonth(workerId, monthKey, database) : []),
+    [workerId, monthKey, database],
     []
   );
 }

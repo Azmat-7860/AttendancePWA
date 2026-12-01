@@ -7,6 +7,7 @@ import { SyncStatusBar } from '../common/SyncStatusBar';
 import { JmeLogo } from '../common/JmeLogo';
 import {
   CalendarCheck,
+  Calendar,
   Users,
   Building2,
   ShieldCheck,
@@ -122,6 +123,18 @@ export const AppLayout: React.FC = () => {
           >
             <CalendarCheck className="w-5 h-5 mb-0.5" />
             <span>{t('nav.attendance')}</span>
+          </NavLink>
+
+          <NavLink
+            to="/attendance/history"
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center w-full min-h-[48px] py-1 text-[11px] font-semibold transition-colors ${
+                isActive ? 'text-brand-600 font-bold' : 'text-slate-500 hover:text-steel-900'
+              }`
+            }
+          >
+            <Calendar className="w-5 h-5 mb-0.5" />
+            <span>{t('nav.history')}</span>
           </NavLink>
 
           <NavLink

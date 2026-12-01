@@ -91,12 +91,28 @@ async function applyServerRecord(
         payType: ((data?.payType as string) ?? existing?.payType ?? 'DAILY') as PayType,
         rate: String(data?.rate ?? existing?.rate ?? '0'),
         active: (data?.active as boolean) ?? existing?.active ?? true,
+        siteId: (data?.siteId as string) ?? existing?.siteId ?? null,
         updatedAt,
         syncStatus: 'synced',
         serverVersion,
         deletedAt,
       };
       await database.workers.put(record);
+      return true;
+    }
+
+    case 'worker_site': {
+      const workerId = data?.workerId as string;
+      const siteId = data?.siteId as string;
+      if (workerId) {
+        const worker = await database.workers.get(workerId);
+        if (worker && !deletedAt) {
+          await database.workers.update(workerId, {
+            siteId: siteId ?? null,
+            updatedAt,
+          });
+        }
+      }
       return true;
     }
 

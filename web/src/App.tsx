@@ -6,6 +6,7 @@ import { LoginScreen } from './features/auth/LoginScreen';
 import { AppLayout } from './components/layout/AppLayout';
 import { InitialLoadGate } from './components/layout/InitialLoadGate';
 import { AttendanceScreen } from './features/attendance/AttendanceScreen';
+import { AttendanceHistoryScreen } from './features/attendance/AttendanceHistoryScreen';
 import { WorkersScreen } from './features/workers/WorkersScreen';
 import { SitesScreen } from './features/sites/SitesScreen';
 import { UserManagementScreen } from './features/user/UserManagementScreen';
@@ -57,6 +58,9 @@ export const App: React.FC = () => {
           <Route element={<ProtectedRoutes />}>
             <Route path="/" element={<AttendanceScreen />} />
             <Route path="/attendance" element={<AttendanceScreen />} />
+            <Route path="/attendance/history" element={<AttendanceHistoryScreen />} />
+            <Route path="/attendance/history/:workerId" element={<AttendanceHistoryScreen />} />
+            <Route path="/history" element={<AttendanceHistoryScreen />} />
             <Route path="/workers" element={<WorkersScreen />} />
             <Route path="/sites" element={<SitesScreen />} />
             <Route path="/team" element={<UserManagementScreen />} />

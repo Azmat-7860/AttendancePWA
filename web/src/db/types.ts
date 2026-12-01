@@ -1,6 +1,6 @@
 export type SyncStatus = 'synced' | 'syncing' | 'pending' | 'conflict';
 
-export type SyncEntityType = 'worker' | 'site' | 'attendance' | 'advance' | 'payment';
+export type SyncEntityType = 'worker' | 'site' | 'attendance' | 'advance' | 'payment' | 'worker_site';
 
 export type OutboxOp = 'upsert' | 'delete';
 
@@ -31,6 +31,7 @@ export interface WorkerRecord extends SyncableRecord {
   payType: PayType;
   rate: string;
   active: boolean;
+  siteId?: string | null;
 }
 
 export interface AttendanceRecord extends SyncableRecord {

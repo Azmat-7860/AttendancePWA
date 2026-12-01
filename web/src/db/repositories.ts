@@ -48,6 +48,11 @@ export async function listActiveSites(database: AttendanceDatabase = db): Promis
   return all.filter((s) => s.active && s.deletedAt === null).sort((a, b) => a.name.localeCompare(b.name));
 }
 
+export async function listAllSites(database: AttendanceDatabase = db): Promise<SiteRecord[]> {
+  const all = await database.sites.toArray();
+  return all.filter((s) => s.deletedAt === null).sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export async function getSiteById(
   id: string,
   database: AttendanceDatabase = db
@@ -91,7 +96,7 @@ export async function saveSiteOffline(
         id,
         'upsert',
         baseVersion,
-        { name: record.name, location: record.location, active: record.active },
+        { name: record.name, address: record.location, location: record.location, active: record.active },
         timestamp
       )
     );
@@ -101,9 +106,48 @@ export async function saveSiteOffline(
   return result;
 }
 
+export async function toggleSiteActiveOffline(
+  siteId: string,
+  active: boolean,
+  database: AttendanceDatabase = db
+): Promise<SiteRecord | undefined> {
+  const timestamp = nowIso();
+  const result = await database.transaction('rw', database.sites, database.outbox, async () => {
+    const existing = await database.sites.get(siteId);
+    if (!existing || existing.deletedAt !== null) {
+      return undefined;
+    }
+    const updated: SiteRecord = {
+      ...existing,
+      active,
+      updatedAt: timestamp,
+      syncStatus: 'pending',
+    };
+    await database.sites.put(updated);
+    await database.outbox.add(
+      createOutboxEntry(
+        'site',
+        siteId,
+        'upsert',
+        existing.serverVersion,
+        { name: updated.name, address: updated.location, location: updated.location, active: updated.active },
+        timestamp
+      )
+    );
+    return updated;
+  });
+  notifySync(database);
+  return result;
+}
+
 export async function listActiveWorkers(database: AttendanceDatabase = db): Promise<WorkerRecord[]> {
   const all = await database.workers.toArray();
   return all.filter((w) => w.active && w.deletedAt === null).sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export async function listAllWorkers(database: AttendanceDatabase = db): Promise<WorkerRecord[]> {
+  const all = await database.workers.toArray();
+  return all.filter((w) => w.deletedAt === null).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export async function getWorkerById(
@@ -122,6 +166,7 @@ export interface SaveWorkerInput {
   payType: PayType;
   rate: string;
   active?: boolean;
+  siteId?: string | null;
 }
 
 export async function saveWorkerOffline(
@@ -133,6 +178,7 @@ export async function saveWorkerOffline(
     const existing = input.id ? await database.workers.get(input.id) : undefined;
     const id = existing?.id ?? input.id ?? generateUuid();
     const baseVersion = existing?.serverVersion ?? 0;
+    const siteId = input.siteId !== undefined ? input.siteId : (existing?.siteId ?? null);
 
     const record: WorkerRecord = {
       id,
@@ -142,6 +188,7 @@ export async function saveWorkerOffline(
       payType: input.payType,
       rate: input.rate,
       active: input.active ?? existing?.active ?? true,
+      siteId,
       updatedAt: timestamp,
       syncStatus: 'pending',
       serverVersion: baseVersion,
@@ -166,7 +213,126 @@ export async function saveWorkerOffline(
         timestamp
       )
     );
+
+    if (siteId && siteId !== existing?.siteId) {
+      await database.outbox.add(
+        createOutboxEntry(
+          'worker_site',
+          generateUuid(),
+          'upsert',
+          0,
+          {
+            workerId: id,
+            siteId,
+            fromDate: timestamp.slice(0, 10),
+            toDate: null,
+          },
+          timestamp
+        )
+      );
+    }
+
     return record;
+  });
+  notifySync(database);
+  return result;
+}
+
+export async function toggleWorkerActiveOffline(
+  workerId: string,
+  active: boolean,
+  database: AttendanceDatabase = db
+): Promise<WorkerRecord | undefined> {
+  const timestamp = nowIso();
+  const result = await database.transaction('rw', database.workers, database.outbox, async () => {
+    const existing = await database.workers.get(workerId);
+    if (!existing || existing.deletedAt !== null) {
+      return undefined;
+    }
+    const updated: WorkerRecord = {
+      ...existing,
+      active,
+      updatedAt: timestamp,
+      syncStatus: 'pending',
+    };
+    await database.workers.put(updated);
+    await database.outbox.add(
+      createOutboxEntry(
+        'worker',
+        workerId,
+        'upsert',
+        existing.serverVersion,
+        {
+          name: updated.name,
+          phone: updated.phone,
+          skill: updated.skill,
+          payType: updated.payType,
+          rate: updated.rate,
+          active: updated.active,
+        },
+        timestamp
+      )
+    );
+    return updated;
+  });
+  notifySync(database);
+  return result;
+}
+
+export async function assignWorkerOffline(
+  workerId: string,
+  siteId: string | null,
+  fromDate?: string,
+  database: AttendanceDatabase = db
+): Promise<WorkerRecord | undefined> {
+  const timestamp = nowIso();
+  const result = await database.transaction('rw', database.workers, database.outbox, async () => {
+    const existing = await database.workers.get(workerId);
+    if (!existing || existing.deletedAt !== null) {
+      return undefined;
+    }
+    const updated: WorkerRecord = {
+      ...existing,
+      siteId,
+      updatedAt: timestamp,
+      syncStatus: 'pending',
+    };
+    await database.workers.put(updated);
+    await database.outbox.add(
+      createOutboxEntry(
+        'worker',
+        workerId,
+        'upsert',
+        existing.serverVersion,
+        {
+          name: updated.name,
+          phone: updated.phone,
+          skill: updated.skill,
+          payType: updated.payType,
+          rate: updated.rate,
+          active: updated.active,
+        },
+        timestamp
+      )
+    );
+    if (siteId) {
+      await database.outbox.add(
+        createOutboxEntry(
+          'worker_site',
+          generateUuid(),
+          'upsert',
+          0,
+          {
+            workerId,
+            siteId,
+            fromDate: fromDate ?? timestamp.slice(0, 10),
+            toDate: null,
+          },
+          timestamp
+        )
+      );
+    }
+    return updated;
   });
   notifySync(database);
   return result;
@@ -212,6 +378,55 @@ export async function listAttendanceByWorker(
 ): Promise<AttendanceRecord[]> {
   const rows = await database.attendance.where('workerId').equals(workerId).toArray();
   return rows.filter((r) => r.deletedAt === null).sort((a, b) => a.workDate.localeCompare(b.workDate));
+}
+
+export async function listAttendanceByWorkerAndMonth(
+  workerId: string,
+  monthKey: string,
+  database: AttendanceDatabase = db
+): Promise<AttendanceRecord[]> {
+  const all = await database.attendance.where('workerId').equals(workerId).toArray();
+  return all
+    .filter((r) => r.deletedAt === null && r.workDate.startsWith(monthKey))
+    .sort((a, b) => a.workDate.localeCompare(b.workDate));
+}
+
+export interface AttendanceMonthlySummary {
+  presentCount: number;
+  halfDayCount: number;
+  absentCount: number;
+  leaveCount: number;
+  totalOtHours: number;
+  payableDays: number;
+}
+
+export function calculateMonthlySummary(records: AttendanceRecord[]): AttendanceMonthlySummary {
+  let presentCount = 0;
+  let halfDayCount = 0;
+  let absentCount = 0;
+  let leaveCount = 0;
+  let totalOtHours = 0;
+
+  for (const r of records) {
+    if (r.status === 'PRESENT') presentCount++;
+    else if (r.status === 'HALF_DAY') halfDayCount++;
+    else if (r.status === 'ABSENT') absentCount++;
+    else if (r.status === 'LEAVE') leaveCount++;
+
+    if (r.otHours && r.otHours > 0) {
+      totalOtHours += r.otHours;
+    }
+  }
+
+  const payableDays = presentCount + halfDayCount * 0.5;
+  return {
+    presentCount,
+    halfDayCount,
+    absentCount,
+    leaveCount,
+    totalOtHours,
+    payableDays,
+  };
 }
 
 export interface MarkAttendanceInput {

@@ -102,11 +102,11 @@ Tick the box only when every acceptance criterion (AC) is met.
   - AC: there is no manual sync button; Retry appears only for Needs attention items.
 - [x] **T2-07 Conflict resolution** (TRD 11.5). Depends: T2-06
   - AC: on a conflict the app shows both versions and the supervisor picks one; the choice is sent as a new mutation.
-- [ ] **T2-08 Worker and site screens** (PRD 6.2). Depends: T2-04
+- [x] **T2-08 Worker and site screens** (PRD 6.2). Depends: T2-04
   - AC: list, search, add, edit, deactivate and assign workers; list, add and edit sites; all through the outbox and sync.
-- [ ] **T2-09 Attendance history** (PRD 6.4). Depends: T2-05
+- [x] **T2-09 Attendance history** (PRD 6.4). Depends: T2-05
   - AC: a per-worker calendar with color-coded days and a monthly summary (present, half-days, absent, leave, overtime hours).
-- [ ] **T2-10 End-to-end offline test** (TRD 18). Depends: T2-06
+- [x] **T2-10 End-to-end offline test** (TRD 18). Depends: T2-06
   - AC: a Playwright test marks attendance with the network off, reconnects, and checks the server state matches and the badge turns green.
 
 ## T3: Payroll and reports (weeks 5 and 6)
