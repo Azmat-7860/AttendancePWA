@@ -45,7 +45,7 @@ export const AppLayout: React.FC = () => {
         status={syncState}
         pendingCount={syncStatus.pendingCount}
         needsAttentionCount={syncStatus.conflictCount}
-        onRetry={() => syncEngine.sync()}
+        onRetry={() => syncEngine.retryFailedAndSync()}
       />
 
       {/* 2. Top Header Bar (High Contrast Gunmetal Steel for Sunlight) */}

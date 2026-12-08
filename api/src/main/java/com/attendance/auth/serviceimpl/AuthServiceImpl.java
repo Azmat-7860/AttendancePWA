@@ -73,11 +73,13 @@ public class AuthServiceImpl implements AuthService {
         try {
             if (user.getGoogleSub() == null) {
                 user.setGoogleSub(googleUser.sub());
-                userRepository.save(user);
+                userRepository.saveAndFlush(user);
                 log.info("Linked Google subject to existing user: {}", user.getId());
             }
 
-            return createSessionTokens(user);
+            AuthResult result = createSessionTokens(user);
+            refreshTokenRepository.flush();
+            return result;
         } finally {
             TenantContext.clear();
         }
@@ -101,7 +103,7 @@ public class AuthServiceImpl implements AuthService {
                 List<RefreshToken> activeTokens = refreshTokenRepository.findByUserIdAndRevokedAtIsNull(token.getUserId());
                 Instant now = Instant.now();
                 activeTokens.forEach(t -> t.setRevokedAt(now));
-                refreshTokenRepository.saveAll(activeTokens);
+                refreshTokenRepository.saveAllAndFlush(activeTokens);
                 throw new BadCredentialsException("Revoked refresh token reuse detected. All sessions terminated.");
             }
 
@@ -111,14 +113,16 @@ public class AuthServiceImpl implements AuthService {
             }
 
             token.setRevokedAt(Instant.now());
-            refreshTokenRepository.save(token);
+            refreshTokenRepository.saveAndFlush(token);
 
             User user = userRepository.findById(token.getUserId())
                     .filter(User::isActive)
                     .orElseThrow(() -> new AccessDeniedException("User is no longer active"));
 
             log.debug("Rotated refresh token for user: {}", user.getId());
-            return createSessionTokens(user);
+            AuthResult result = createSessionTokens(user);
+            refreshTokenRepository.flush();
+            return result;
         } finally {
             TenantContext.clear();
         }
@@ -136,7 +140,7 @@ public class AuthServiceImpl implements AuthService {
             TenantContext.setTenantId(token.getOrganizationId());
             try {
                 token.setRevokedAt(Instant.now());
-                refreshTokenRepository.save(token);
+                refreshTokenRepository.saveAndFlush(token);
                 log.info("Revoked session for user: {}", token.getUserId());
             } finally {
                 TenantContext.clear();
@@ -171,10 +175,12 @@ public class AuthServiceImpl implements AuthService {
                     .orElseGet(() -> {
                         User newUser = new User(email, name, role);
                         newUser.setOrganizationId(orgId);
-                        return userRepository.save(newUser);
+                        return userRepository.saveAndFlush(newUser);
                     });
             log.info("Developer login for role: {} with user id: {} under org: {}", role, user.getId(), orgId);
-            return createSessionTokens(user);
+            AuthResult result = createSessionTokens(user);
+            refreshTokenRepository.flush();
+            return result;
         } finally {
             TenantContext.clear();
         }

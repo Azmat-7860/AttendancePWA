@@ -60,11 +60,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const onOnline = () => {
       refreshSession();
     };
+    const onSessionUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<{ user?: UserProfile; accessToken?: string }>).detail;
+      if (detail?.user && detail?.accessToken) {
+        setUser(detail.user);
+        setAccessToken(detail.accessToken);
+      }
+    };
     window.addEventListener('online', onOnline);
+    window.addEventListener('attendance-session-updated', onSessionUpdated);
 
     return () => {
       clearInterval(interval);
       window.removeEventListener('online', onOnline);
+      window.removeEventListener('attendance-session-updated', onSessionUpdated);
     };
   }, [user, refreshSession]);
 
@@ -90,7 +99,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAccessToken(token);
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ user: sessionUser, accessToken: token }));
       logger.info('User successfully authenticated with Google:', sessionUser.id);
-      syncEngine.sync().catch((e) => {
+      syncEngine.retryFailedAndSync().catch((e) => {
         logger.debug('Post-login sync deferred:', e);
       });
     } finally {
@@ -114,7 +123,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setAccessToken(token);
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ user: sessionUser, accessToken: token }));
         logger.info('User authenticated via server dev-login for role:', role);
-        syncEngine.sync().catch((e) => {
+        syncEngine.retryFailedAndSync().catch((e) => {
           logger.debug('Post-login sync deferred:', e);
         });
         return;

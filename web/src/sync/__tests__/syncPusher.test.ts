@@ -190,4 +190,71 @@ describe('syncPusher (T2-03)', () => {
     expect(outboxRow?.retryCount).toBe(1);
     expect(outboxRow?.lastError).toBe('Connection timed out');
   });
+
+  it('skips entity table lookup for worker_site mutations and handles rejected mutations', async () => {
+    const workerId = crypto.randomUUID();
+    const mutationId = crypto.randomUUID();
+
+    await testDb.workers.put({
+      id: workerId,
+      name: 'Ramesh',
+      phone: '9999999999',
+      skill: 'Mason',
+      payType: 'DAILY',
+      rate: '600',
+      active: true,
+      updatedAt: '2026-11-30T10:00:00Z',
+      syncStatus: 'pending',
+      serverVersion: 0,
+      deletedAt: null,
+    });
+
+    await testDb.outbox.put({
+      mutationId,
+      entity: 'worker',
+      entityId: workerId,
+      op: 'upsert',
+      baseVersion: 0,
+      payload: { name: 'Ramesh', payType: 'DAILY', rate: '600' },
+      clientTime: '2026-11-30T10:00:00Z',
+      status: 'pending',
+      retryCount: 0,
+      nextRetryAt: null,
+      lastError: null,
+      createdAt: '2026-11-30T10:00:00Z',
+    });
+
+    const wsMutationId = crypto.randomUUID();
+    const wsId = crypto.randomUUID();
+    await testDb.outbox.put({
+      mutationId: wsMutationId,
+      entity: 'worker_site',
+      entityId: wsId,
+      op: 'upsert',
+      baseVersion: 0,
+      payload: { workerId, siteId: crypto.randomUUID(), fromDate: '2026-11-30' },
+      clientTime: '2026-11-30T10:00:00Z',
+      status: 'pending',
+      retryCount: 0,
+      nextRetryAt: null,
+      lastError: null,
+      createdAt: '2026-11-30T10:00:01Z',
+    });
+
+    vi.spyOn(mockApiClient, 'push').mockResolvedValue({
+      results: [
+        { mutationId, entity: 'worker', entityId: workerId, status: 'rejected', reason: 'VALIDATION_ERROR' },
+        { mutationId: wsMutationId, entity: 'worker_site', entityId: wsId, status: 'applied' },
+      ],
+    });
+
+    const result = await pushPendingMutations(testDb, mockApiClient);
+    expect(result.rejected).toBe(1);
+    expect(result.applied).toBe(1);
+
+    const failedRow = await testDb.outbox.get(mutationId);
+    expect(failedRow?.status).toBe('failed');
+    const worker = await testDb.workers.get(workerId);
+    expect(worker?.syncStatus).toBe('conflict');
+  });
 });

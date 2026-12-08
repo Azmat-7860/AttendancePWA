@@ -1,6 +1,6 @@
 import { db, type AttendanceDatabase } from '../db/database';
 import { SyncApiClient, syncApiClient } from './syncApi';
-import { pushPendingMutations } from './syncPusher';
+import { pushPendingMutations, requeueFailedMutations } from './syncPusher';
 import { pullServerChanges } from './syncPuller';
 import type { SyncEngineConfig, SyncEngineStatus } from './types';
 import { logger } from '../lib/logger';
@@ -230,6 +230,25 @@ export class SyncEngine {
         Promise.resolve().then(() => this.sync());
       }
     }
+  }
+
+  /**
+   * Re-queues any previously rejected/failed outbox items back to pending and runs an immediate sync.
+   * Triggered by the user tapping Retry or after signing in with a fresh server session.
+   */
+  async retryFailedAndSync(): Promise<void> {
+    const requeued = await requeueFailedMutations(this.database);
+    if (requeued > 0) {
+      logger.info(`Re-queued ${requeued} failed outbox items for retry`);
+    }
+    this.consecutiveFailures = 0;
+    this.lastError = null;
+    if (this.retryTimer) {
+      clearTimeout(this.retryTimer);
+      this.retryTimer = null;
+    }
+    await this.broadcastStatus();
+    await this.sync();
   }
 
   async getStatus(): Promise<SyncEngineStatus> {

@@ -178,4 +178,55 @@ describe('SyncEngine (T2-03)', () => {
     // Stale item (>10m) is escalated to conflictCount (needs attention)
     expect(status.conflictCount).toBe(1);
   });
+
+  it('requeues failed outbox items back to pending on retryFailedAndSync()', async () => {
+    const workerId = crypto.randomUUID();
+    const mutationId = crypto.randomUUID();
+
+    await testDb.workers.put({
+      id: workerId,
+      name: 'Suresh Naik',
+      phone: '9876543210',
+      skill: 'Mason',
+      payType: 'DAILY',
+      rate: '600',
+      active: true,
+      updatedAt: '2026-11-30T10:00:00Z',
+      syncStatus: 'conflict',
+      serverVersion: 0,
+      deletedAt: null,
+    });
+
+    await testDb.outbox.put({
+      mutationId,
+      entity: 'worker',
+      entityId: workerId,
+      op: 'upsert',
+      baseVersion: 0,
+      payload: { name: 'Suresh Naik', payType: 'DAILY', rate: '600' },
+      clientTime: '2026-11-30T10:00:00Z',
+      status: 'failed',
+      retryCount: 2,
+      nextRetryAt: null,
+      lastError: 'VALIDATION_ERROR',
+      createdAt: '2026-11-30T10:00:00Z',
+    });
+
+    vi.spyOn(mockApiClient, 'push').mockResolvedValue({
+      results: [
+        {
+          mutationId,
+          entity: 'worker',
+          entityId: workerId,
+          status: 'applied',
+        },
+      ],
+    });
+
+    await engine.retryFailedAndSync();
+
+    expect(await testDb.outbox.get(mutationId)).toBeUndefined();
+    const worker = await testDb.workers.get(workerId);
+    expect(worker?.syncStatus).toBe('synced');
+  });
 });

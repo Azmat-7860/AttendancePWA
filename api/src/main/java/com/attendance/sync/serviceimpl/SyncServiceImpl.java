@@ -22,6 +22,7 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -181,7 +182,21 @@ public class SyncServiceImpl implements SyncService {
         AttendanceStatus status = requireEnum(payload, "status", AttendanceStatus.class);
         Instant inTime = optionalInstant(payload, "inTime");
         Instant outTime = optionalInstant(payload, "outTime");
-        int otMinutes = optionalInt(payload, "otMinutes", 0);
+        int otMinutes;
+        if (hasNonNull(payload, "otMinutes")) {
+            otMinutes = optionalInt(payload, "otMinutes", 0);
+        } else if (hasNonNull(payload, "otHours")) {
+            BigDecimal otHours = requireNonNegativeDecimal(payload, "otHours");
+            try {
+                otMinutes = otHours.multiply(BigDecimal.valueOf(60))
+                        .setScale(0, RoundingMode.HALF_UP)
+                        .intValueExact();
+            } catch (ArithmeticException ex) {
+                throw new ValidationException("Invalid value for otHours");
+            }
+        } else {
+            otMinutes = 0;
+        }
         if (otMinutes < 0) {
             throw new ValidationException("otMinutes must be >= 0");
         }
@@ -598,10 +613,24 @@ public class SyncServiceImpl implements SyncService {
     }
 
     private static BigDecimal requireDecimal(JsonNode node, String field) {
-        if (!hasNonNull(node, field) || !node.get(field).isNumber()) {
+        if (!hasNonNull(node, field)) {
             throw new ValidationException("Invalid decimal for " + field);
         }
-        return node.get(field).decimalValue();
+        JsonNode fieldNode = node.get(field);
+        if (fieldNode.isNumber()) {
+            return fieldNode.decimalValue();
+        }
+        if (fieldNode.isTextual()) {
+            String raw = fieldNode.asText().trim();
+            if (!raw.isEmpty()) {
+                try {
+                    return new BigDecimal(raw);
+                } catch (NumberFormatException ex) {
+                    throw new ValidationException("Invalid decimal for " + field);
+                }
+            }
+        }
+        throw new ValidationException("Invalid decimal for " + field);
     }
 
     private static BigDecimal requireNonNegativeDecimal(JsonNode node, String field) {

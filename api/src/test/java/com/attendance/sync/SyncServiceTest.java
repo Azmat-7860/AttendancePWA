@@ -340,4 +340,90 @@ class SyncServiceTest {
         assertThat(actual).isEqualTo(expected);
         verify(syncStore).pullChanges(orgId, 5L, 100);
     }
+
+    @Test
+    @DisplayName("Worker upsert accepts decimal rate serialized as a numeric string")
+    void workerUpsertAcceptsStringRate() {
+        UUID mutationId = UUID.randomUUID();
+        UUID workerId = UUID.randomUUID();
+        Instant now = Instant.now();
+
+        when(processedMutationRepository.findByOrganizationIdAndMutationId(orgId, mutationId))
+                .thenReturn(Optional.empty());
+        when(syncStore.findRecord(orgId, "worker", workerId))
+                .thenReturn(Optional.empty());
+
+        SyncRecordDto created = new SyncRecordDto(
+                "worker", workerId, orgId, 10L, now, now, null,
+                Map.of("name", "Suresh Naik", "payType", "DAILY", "rate", new BigDecimal("600.00"), "active", true)
+        );
+        when(syncStore.insertWorker(
+                eq(orgId), eq(workerId), eq("Suresh Naik"), eq("+919876543210"),
+                isNull(), eq("Mason"), eq(PayType.DAILY), eq(new BigDecimal("600.00")), eq(true), any()
+        )).thenReturn(created);
+
+        ObjectNode payload = objectMapper.createObjectNode()
+                .put("name", "Suresh Naik")
+                .put("phone", "+919876543210")
+                .put("skill", "Mason")
+                .put("payType", "DAILY")
+                .put("rate", "600.00")
+                .put("active", true);
+
+        SyncPushResponse response = syncService.push(
+                new SyncPushRequest(List.of(
+                        new SyncMutationRequest(mutationId, "worker", workerId, "upsert", null, payload, now)
+                )),
+                ownerPrincipal
+        );
+
+        assertThat(response.results()).hasSize(1);
+        assertThat(response.results().get(0).status()).isEqualTo(SyncMutationStatus.APPLIED);
+    }
+
+    @Test
+    @DisplayName("Attendance upsert converts otHours to otMinutes when otMinutes is omitted")
+    void attendanceUpsertConvertsOtHoursToOtMinutes() {
+        UUID mutationId = UUID.randomUUID();
+        UUID attendanceId = UUID.randomUUID();
+        UUID workerId = UUID.randomUUID();
+        UUID siteId = UUID.randomUUID();
+        LocalDate workDate = LocalDate.of(2026, 12, 1);
+        Instant now = Instant.now();
+
+        when(processedMutationRepository.findByOrganizationIdAndMutationId(orgId, mutationId))
+                .thenReturn(Optional.empty());
+        when(payrollPeriodRepository.existsLockedPeriodCoveringDate(orgId, PayrollPeriodStatus.LOCKED, workDate))
+                .thenReturn(false);
+        when(syncStore.findRecord(orgId, "attendance", attendanceId)).thenReturn(Optional.empty());
+        when(syncStore.findAttendanceByNaturalKey(orgId, workerId, siteId, workDate)).thenReturn(Optional.empty());
+        when(syncStore.existsInTenant(orgId, "worker", workerId)).thenReturn(true);
+        when(syncStore.existsInTenant(orgId, "site", siteId)).thenReturn(true);
+
+        SyncRecordDto created = new SyncRecordDto(
+                "attendance", attendanceId, orgId, 11L, now, now, null,
+                Map.of("status", "PRESENT", "otMinutes", 90)
+        );
+        when(syncStore.insertAttendance(
+                eq(orgId), eq(attendanceId), eq(workerId), eq(siteId), eq(workDate),
+                eq(AttendanceStatus.PRESENT), isNull(), isNull(), eq(90), isNull(), eq(supervisorId), any()
+        )).thenReturn(created);
+
+        ObjectNode payload = objectMapper.createObjectNode()
+                .put("workerId", workerId.toString())
+                .put("siteId", siteId.toString())
+                .put("workDate", workDate.toString())
+                .put("status", "PRESENT")
+                .put("otHours", 1.5);
+
+        SyncPushResponse response = syncService.push(
+                new SyncPushRequest(List.of(
+                        new SyncMutationRequest(mutationId, "attendance", attendanceId, "upsert", null, payload, now)
+                )),
+                supervisorPrincipal
+        );
+
+        assertThat(response.results()).hasSize(1);
+        assertThat(response.results().get(0).status()).isEqualTo(SyncMutationStatus.APPLIED);
+    }
 }

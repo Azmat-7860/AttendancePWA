@@ -24,6 +24,10 @@ async function updateEntityStatus(
   serverVersion?: number,
   updatedAt?: string
 ): Promise<void> {
+  if (entity === 'worker_site') {
+    return;
+  }
+
   const tableName =
     entity === 'worker'
       ? 'workers'
@@ -179,4 +183,40 @@ export async function pushPendingMutations(
     });
     throw error;
   }
+}
+
+/**
+ * Resets 'failed' outbox rows back to 'pending' so an explicit Retry or fresh login can re-send them.
+ */
+export async function requeueFailedMutations(
+  database: AttendanceDatabase = db
+): Promise<number> {
+  const failedRecords = await database.outbox.where('status').equals('failed').toArray();
+  if (failedRecords.length === 0) {
+    return 0;
+  }
+
+  await database.transaction(
+    'rw',
+    [
+      database.outbox,
+      database.workers,
+      database.sites,
+      database.attendance,
+      database.advances,
+      database.payments,
+    ],
+    async () => {
+      for (const record of failedRecords) {
+        await database.outbox.update(record.mutationId, {
+          status: 'pending',
+          retryCount: 0,
+          nextRetryAt: null,
+        });
+        await updateEntityStatus(database, record.entity, record.entityId, 'pending');
+      }
+    }
+  );
+
+  return failedRecords.length;
 }
