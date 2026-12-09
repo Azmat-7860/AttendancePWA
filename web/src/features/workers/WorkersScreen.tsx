@@ -13,6 +13,7 @@ import {
   Building2,
   Edit3,
   Calendar,
+  Wallet,
 } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
 import { useAllSites, useAllWorkers } from '../../db/hooks';
@@ -346,14 +347,23 @@ export const WorkersScreen: React.FC = () => {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     <Link
                       to={`/attendance/history?workerId=${w.id}`}
-                      className="text-[11px] font-semibold min-h-[44px] px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 flex items-center gap-1"
+                      className="text-[11px] font-semibold min-h-[48px] px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 flex items-center gap-1"
                       title={t('workers.historyButton')}
                     >
                       <Calendar className="w-3 h-3 text-brand-600" />
                       <span>{t('workers.historyButton')}</span>
+                    </Link>
+
+                    <Link
+                      to={`/advances/${w.id}`}
+                      className="text-[11px] font-semibold min-h-[48px] px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 flex items-center gap-1"
+                      title={t('workers.advancesButton')}
+                    >
+                      <Wallet className="w-3 h-3 text-brand-600" />
+                      <span>{t('workers.advancesButton')}</span>
                     </Link>
 
                     {isOwner && (

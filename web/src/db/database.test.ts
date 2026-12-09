@@ -15,6 +15,7 @@ import {
   listPaymentsByWorker,
   markAllPresentOffline,
   markAttendanceOffline,
+  reverseAdvanceOffline,
   saveSiteOffline,
   saveWorkerOffline,
   setSyncMeta,
@@ -140,7 +141,19 @@ describe('Local Dexie database layer (T2-01)', () => {
       testDb
     );
 
-    await addAdvanceOffline({ workerId: worker.id, amount: '1000.00', reason: 'Travel' }, testDb);
+    const adv = await addAdvanceOffline(
+      { workerId: worker.id, amount: '1000.00', advanceDate: '2026-11-28', note: 'Travel' },
+      testDb
+    );
+    await addAdvanceOffline(
+      { workerId: worker.id, amount: '0.00', recoveredAmount: '400.00', advanceDate: '2026-11-29', note: 'Cash' },
+      testDb
+    );
+    await reverseAdvanceOffline(adv.id, 'Mistake', '2026-11-30', testDb);
+    await expect(reverseAdvanceOffline(adv.id, 'Again', '2026-11-30', testDb)).rejects.toThrow(
+      'Advance entry has already been reversed'
+    );
+
     await addPaymentOffline(
       {
         workerId: worker.id,
@@ -152,9 +165,9 @@ describe('Local Dexie database layer (T2-01)', () => {
       testDb
     );
 
-    expect(await listAdvancesByWorker(worker.id, testDb)).toHaveLength(1);
+    expect(await listAdvancesByWorker(worker.id, testDb)).toHaveLength(3);
     expect(await listPaymentsByWorker(worker.id, testDb)).toHaveLength(1);
-    expect(await countUnsyncedChanges(testDb)).toBe(3);
+    expect(await countUnsyncedChanges(testDb)).toBe(5);
 
     await setSyncMeta('lastCursor', '42', testDb);
     expect(await getSyncMeta('lastCursor', testDb)).toBe('42');

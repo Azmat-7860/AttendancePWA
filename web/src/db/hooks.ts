@@ -5,14 +5,17 @@ import {
   countUnsyncedChanges,
   listActiveSites,
   listActiveWorkers,
+  listAdvancesByWorker,
+  listAllAdvances,
   listAllSites,
   listAllWorkers,
   listAttendanceBySiteAndDate,
   listAttendanceByWorker,
   listAttendanceByWorkerAndMonth,
+  listAttendanceInRange,
 } from './repositories';
 import { listAttendanceConflicts, type AttendanceConflictItem } from '../sync/conflictResolver';
-import type { AttendanceRecord, SiteRecord, WorkerRecord } from './types';
+import type { AdvanceRecord, AttendanceRecord, SiteRecord, WorkerRecord } from './types';
 
 export function useLiveQuery<T>(
   querier: () => Promise<T> | T,
@@ -97,4 +100,31 @@ export function useUnsyncedCount(database: AttendanceDatabase = db): number {
 
 export function useAttendanceConflicts(database: AttendanceDatabase = db): AttendanceConflictItem[] {
   return useLiveQuery(() => listAttendanceConflicts(database), [database], []);
+}
+
+export function useAllAdvances(database: AttendanceDatabase = db): AdvanceRecord[] {
+  return useLiveQuery(() => listAllAdvances(database), [database], []);
+}
+
+export function useWorkerAdvances(
+  workerId: string | null,
+  database: AttendanceDatabase = db
+): AdvanceRecord[] {
+  return useLiveQuery(
+    () => (workerId ? listAdvancesByWorker(workerId, database) : []),
+    [workerId, database],
+    []
+  );
+}
+
+export function useAttendanceInRange(
+  from: string,
+  to: string,
+  database: AttendanceDatabase = db
+): AttendanceRecord[] {
+  return useLiveQuery(
+    () => listAttendanceInRange(from, to, database),
+    [from, to, database],
+    []
+  );
 }

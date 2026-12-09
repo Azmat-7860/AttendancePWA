@@ -150,13 +150,13 @@ async function applyServerRecord(
       const record: AdvanceRecord = {
         id,
         workerId: (data?.workerId as string) ?? existing?.workerId ?? '',
-        amount: String(data?.amount ?? existing?.amount ?? '0'),
-        reason: (data?.note as string) ?? (data?.reason as string) ?? existing?.reason ?? null,
-        recordedAt:
+        amount: String(data?.amount ?? existing?.amount ?? '0.00'),
+        advanceDate:
           (data?.advanceDate as string) ??
-          (data?.recordedAt as string) ??
-          existing?.recordedAt ??
-          updatedAt,
+          existing?.advanceDate ??
+          updatedAt.slice(0, 10),
+        note: (data?.note as string) ?? existing?.note ?? null,
+        recoveredAmount: String(data?.recoveredAmount ?? existing?.recoveredAmount ?? '0.00'),
         reversesId: (data?.reversesId as string) ?? existing?.reversesId ?? null,
         updatedAt,
         syncStatus: 'synced',

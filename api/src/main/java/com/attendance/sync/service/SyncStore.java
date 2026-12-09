@@ -122,8 +122,11 @@ public interface SyncStore {
             LocalDate advanceDate,
             String note,
             BigDecimal recoveredAmount,
+            UUID reversesId,
             Instant updatedAt
     );
+
+    boolean existsAdvanceReversal(UUID organizationId, UUID reversesId);
 
     SyncRecordDto insertPayment(
             UUID organizationId,

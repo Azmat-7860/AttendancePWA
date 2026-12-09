@@ -293,6 +293,135 @@ class SyncServiceTest {
     }
 
     @Test
+    @DisplayName("Owner can push advance, recovery (amount=0, recoveredAmount>0), and reversal; supervisor is forbidden")
+    void advanceCreationRecoveryReversalAndRoleCheck() {
+        UUID workerId = UUID.randomUUID();
+        UUID advId = UUID.randomUUID();
+        UUID recId = UUID.randomUUID();
+        UUID revId = UUID.randomUUID();
+        UUID supAdvId = UUID.randomUUID();
+
+        UUID mAdv = UUID.randomUUID();
+        UUID mRec = UUID.randomUUID();
+        UUID mRev = UUID.randomUUID();
+        UUID mSup = UUID.randomUUID();
+
+        when(processedMutationRepository.findByOrganizationIdAndMutationId(eq(orgId), any()))
+                .thenReturn(Optional.empty());
+        when(syncStore.findRecord(eq(orgId), eq("advance"), any())).thenReturn(Optional.empty());
+        when(syncStore.existsInTenant(orgId, "worker", workerId)).thenReturn(true);
+
+        SyncRecordDto originalAdvance = new SyncRecordDto(
+                "advance", advId, orgId, 31L, Instant.now(), Instant.now(), null,
+                Map.of(
+                        "workerId", workerId.toString(),
+                        "amount", new BigDecimal("1000.00"),
+                        "advanceDate", "2026-11-18",
+                        "recoveredAmount", BigDecimal.ZERO
+                )
+        );
+        when(syncStore.findRecord(orgId, "advance", advId))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(originalAdvance));
+        when(syncStore.existsAdvanceReversal(orgId, advId)).thenReturn(false);
+
+        when(syncStore.insertAdvance(
+                eq(orgId), any(), eq(workerId), any(), eq(LocalDate.of(2026, 11, 18)),
+                any(), any(), any(), any()
+        )).thenAnswer(inv -> new SyncRecordDto(
+                "advance", inv.getArgument(1), orgId, 32L, Instant.now(), Instant.now(), null,
+                Map.of("amount", inv.getArgument(3))
+        ));
+
+        ObjectNode advPayload = objectMapper.createObjectNode()
+                .put("workerId", workerId.toString())
+                .put("amount", 1000.00)
+                .put("advanceDate", "2026-11-18")
+                .put("note", "Travel");
+
+        ObjectNode recPayload = objectMapper.createObjectNode()
+                .put("workerId", workerId.toString())
+                .put("amount", 0.00)
+                .put("recoveredAmount", 400.00)
+                .put("advanceDate", "2026-11-18")
+                .put("note", "Cash recovery");
+
+        ObjectNode revPayload = objectMapper.createObjectNode()
+                .put("workerId", workerId.toString())
+                .put("amount", -1000.00)
+                .put("recoveredAmount", 0.00)
+                .put("advanceDate", "2026-11-18")
+                .put("reversesId", advId.toString())
+                .put("note", "Entered by mistake");
+
+        SyncPushResponse ownerResponse = syncService.push(
+                new SyncPushRequest(List.of(
+                        new SyncMutationRequest(mAdv, "advance", advId, "upsert", null, advPayload, Instant.now()),
+                        new SyncMutationRequest(mRec, "advance", recId, "upsert", null, recPayload, Instant.now()),
+                        new SyncMutationRequest(mRev, "advance", revId, "upsert", null, revPayload, Instant.now())
+                )),
+                ownerPrincipal
+        );
+
+        assertThat(ownerResponse.results()).hasSize(3);
+        assertThat(ownerResponse.results()).allSatisfy(r ->
+                assertThat(r.status()).isEqualTo(SyncMutationStatus.APPLIED)
+        );
+
+        // Supervisor cannot push advances
+        SyncPushResponse supResponse = syncService.push(
+                new SyncPushRequest(List.of(
+                        new SyncMutationRequest(mSup, "advance", supAdvId, "upsert", null, advPayload, Instant.now())
+                )),
+                supervisorPrincipal
+        );
+        assertThat(supResponse.results().get(0).status()).isEqualTo(SyncMutationStatus.REJECTED);
+        assertThat(supResponse.results().get(0).reason()).isEqualTo("FORBIDDEN");
+    }
+
+    @Test
+    @DisplayName("Duplicate reversal of the same advance is rejected")
+    void duplicateAdvanceReversalRejected() {
+        UUID workerId = UUID.randomUUID();
+        UUID originalId = UUID.randomUUID();
+        UUID revId = UUID.randomUUID();
+        UUID mutationId = UUID.randomUUID();
+
+        SyncRecordDto originalAdvance = new SyncRecordDto(
+                "advance", originalId, orgId, 31L, Instant.now(), Instant.now(), null,
+                Map.of(
+                        "workerId", workerId.toString(),
+                        "amount", new BigDecimal("500.00"),
+                        "advanceDate", "2026-11-18",
+                        "recoveredAmount", BigDecimal.ZERO
+                )
+        );
+
+        when(processedMutationRepository.findByOrganizationIdAndMutationId(orgId, mutationId))
+                .thenReturn(Optional.empty());
+        when(syncStore.findRecord(orgId, "advance", revId)).thenReturn(Optional.empty());
+        when(syncStore.existsInTenant(orgId, "worker", workerId)).thenReturn(true);
+        when(syncStore.findRecord(orgId, "advance", originalId)).thenReturn(Optional.of(originalAdvance));
+        when(syncStore.existsAdvanceReversal(orgId, originalId)).thenReturn(true);
+
+        ObjectNode revPayload = objectMapper.createObjectNode()
+                .put("workerId", workerId.toString())
+                .put("amount", -500.00)
+                .put("advanceDate", "2026-11-18")
+                .put("reversesId", originalId.toString());
+
+        SyncPushResponse response = syncService.push(
+                new SyncPushRequest(List.of(
+                        new SyncMutationRequest(mutationId, "advance", revId, "upsert", null, revPayload, Instant.now())
+                )),
+                ownerPrincipal
+        );
+
+        assertThat(response.results().get(0).status()).isEqualTo(SyncMutationStatus.REJECTED);
+        assertThat(response.results().get(0).reason()).isEqualTo("VALIDATION_ERROR");
+    }
+
+    @Test
     @DisplayName("Soft delete on attendance sets tombstone and requires matching baseVersion")
     void softDeleteAttendanceChecksVersion() {
         UUID mutationId = UUID.randomUUID();

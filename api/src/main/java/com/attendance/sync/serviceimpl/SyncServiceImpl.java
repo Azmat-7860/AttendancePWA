@@ -427,21 +427,46 @@ public class SyncServiceImpl implements SyncService {
         JsonNode payload = requirePayload(mutation.payload());
         UUID workerId = requireUuid(payload, "workerId");
         BigDecimal amount = requireDecimal(payload, "amount");
-        if (amount.compareTo(BigDecimal.ZERO) == 0) {
-            throw new ValidationException("amount must not be zero");
-        }
         LocalDate advanceDate = requireLocalDate(payload, "advanceDate");
         String note = optionalString(payload, "note");
         BigDecimal recoveredAmount = hasNonNull(payload, "recoveredAmount")
-                ? requireNonNegativeDecimal(payload, "recoveredAmount")
+                ? requireDecimal(payload, "recoveredAmount")
                 : BigDecimal.ZERO;
+        UUID reversesId = optionalUuid(payload, "reversesId");
+
+        if (amount.compareTo(BigDecimal.ZERO) == 0 && recoveredAmount.compareTo(BigDecimal.ZERO) == 0) {
+            throw new ValidationException("amount and recoveredAmount must not both be zero");
+        }
 
         if (!syncStore.existsInTenant(orgId, "worker", workerId)) {
             return rejected(mutation, "advance", REASON_NOT_FOUND, null);
         }
 
+        if (reversesId != null) {
+            if (reversesId.equals(entityId)) {
+                throw new ValidationException("advance cannot reverse itself");
+            }
+            Optional<SyncRecordDto> originalOpt = syncStore.findRecord(orgId, "advance", reversesId);
+            if (originalOpt.isEmpty() || originalOpt.get().deletedAt() != null) {
+                return rejected(mutation, "advance", REASON_NOT_FOUND, null);
+            }
+            Object origWorkerId = originalOpt.get().data() != null
+                    ? originalOpt.get().data().get("workerId")
+                    : null;
+            if (origWorkerId == null || !workerId.toString().equals(origWorkerId.toString())) {
+                throw new ValidationException("reversesId belongs to a different worker");
+            }
+            if (syncStore.existsAdvanceReversal(orgId, reversesId)) {
+                throw new ValidationException("advance already reversed");
+            }
+        } else {
+            if (amount.compareTo(BigDecimal.ZERO) < 0 || recoveredAmount.compareTo(BigDecimal.ZERO) < 0) {
+                throw new ValidationException("amount and recoveredAmount must be >= 0 unless reversing an entry");
+            }
+        }
+
         SyncRecordDto created = syncStore.insertAdvance(
-                orgId, entityId, workerId, amount, advanceDate, note, recoveredAmount, Instant.now()
+                orgId, entityId, workerId, amount, advanceDate, note, recoveredAmount, reversesId, Instant.now()
         );
         auditService.record("advance", entityId, "CREATE", null, null, created.data());
         return applied(mutation, "advance", created);

@@ -1,4 +1,5 @@
 import { db, generateUuid, nowIso, type AttendanceDatabase } from './database';
+import { formatPaise, parsePaise } from '../features/payroll/money';
 import { syncEngine } from '../sync/syncEngine';
 import type {
   AdvanceRecord,
@@ -429,6 +430,19 @@ export function calculateMonthlySummary(records: AttendanceRecord[]): Attendance
   };
 }
 
+export async function listAttendanceInRange(
+  from: string,
+  to: string,
+  database: AttendanceDatabase = db
+): Promise<AttendanceRecord[]> {
+  if (!from || !to || to < from) return [];
+  const rows = await database.attendance
+    .where('workDate')
+    .between(from, to, true, true)
+    .toArray();
+  return rows.filter((r) => r.deletedAt === null);
+}
+
 export interface MarkAttendanceInput {
   workerId: string;
   siteId: string;
@@ -548,19 +562,31 @@ export async function markAllPresentOffline(
   return results;
 }
 
+export async function listAllAdvances(
+  database: AttendanceDatabase = db
+): Promise<AdvanceRecord[]> {
+  const rows = await database.advances.toArray();
+  return rows
+    .filter((r) => r.deletedAt === null)
+    .sort((a, b) => b.advanceDate.localeCompare(a.advanceDate) || b.updatedAt.localeCompare(a.updatedAt));
+}
+
 export async function listAdvancesByWorker(
   workerId: string,
   database: AttendanceDatabase = db
 ): Promise<AdvanceRecord[]> {
   const rows = await database.advances.where('workerId').equals(workerId).toArray();
-  return rows.filter((r) => r.deletedAt === null).sort((a, b) => a.recordedAt.localeCompare(b.recordedAt));
+  return rows
+    .filter((r) => r.deletedAt === null)
+    .sort((a, b) => b.advanceDate.localeCompare(a.advanceDate) || b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export interface AddAdvanceInput {
   workerId: string;
   amount: string;
-  reason?: string | null;
-  recordedAt?: string;
+  advanceDate: string;
+  note?: string | null;
+  recoveredAmount?: string;
   reversesId?: string | null;
 }
 
@@ -574,8 +600,9 @@ export async function addAdvanceOffline(
     id,
     workerId: input.workerId,
     amount: input.amount,
-    reason: input.reason ?? null,
-    recordedAt: input.recordedAt ?? timestamp,
+    advanceDate: input.advanceDate,
+    note: input.note ?? null,
+    recoveredAmount: input.recoveredAmount ?? '0.00',
     reversesId: input.reversesId ?? null,
     updatedAt: timestamp,
     syncStatus: 'pending',
@@ -594,8 +621,9 @@ export async function addAdvanceOffline(
         {
           workerId: record.workerId,
           amount: record.amount,
-          reason: record.reason,
-          recordedAt: record.recordedAt,
+          advanceDate: record.advanceDate,
+          note: record.note,
+          recoveredAmount: record.recoveredAmount,
           reversesId: record.reversesId,
         },
         timestamp
@@ -604,6 +632,44 @@ export async function addAdvanceOffline(
   });
   notifySync(database);
   return record;
+}
+
+export async function reverseAdvanceOffline(
+  advanceId: string,
+  note?: string | null,
+  advanceDate?: string,
+  database: AttendanceDatabase = db
+): Promise<AdvanceRecord> {
+  const existing = await database.advances.get(advanceId);
+  if (!existing || existing.deletedAt !== null) {
+    throw new Error('Advance entry not found');
+  }
+  if (existing.reversesId !== null) {
+    throw new Error('Cannot reverse a reversing entry');
+  }
+  const existingReversal = await database.advances
+    .where('reversesId')
+    .equals(advanceId)
+    .filter((r) => r.deletedAt === null)
+    .first();
+  if (existingReversal) {
+    throw new Error('Advance entry has already been reversed');
+  }
+
+  const negatedAmount = formatPaise(-parsePaise(existing.amount));
+  const negatedRecovered = formatPaise(-parsePaise(existing.recoveredAmount));
+
+  return addAdvanceOffline(
+    {
+      workerId: existing.workerId,
+      amount: negatedAmount,
+      advanceDate: advanceDate ?? nowIso().slice(0, 10),
+      note: note ?? existing.note ?? null,
+      recoveredAmount: negatedRecovered,
+      reversesId: advanceId,
+    },
+    database
+  );
 }
 
 export async function listPaymentsByWorker(

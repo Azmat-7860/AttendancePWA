@@ -46,8 +46,9 @@ export interface AttendanceRecord extends SyncableRecord {
 export interface AdvanceRecord extends SyncableRecord {
   workerId: string;
   amount: string;
-  reason: string | null;
-  recordedAt: string;
+  advanceDate: string;
+  note: string | null;
+  recoveredAmount: string;
   reversesId: string | null;
 }
 

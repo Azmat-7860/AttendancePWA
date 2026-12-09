@@ -391,14 +391,15 @@ public class JdbcSyncStore implements SyncStore {
             LocalDate advanceDate,
             String note,
             BigDecimal recoveredAmount,
+            UUID reversesId,
             Instant updatedAt
     ) {
         String sql = """
                 INSERT INTO advances (
-                    id, organization_id, worker_id, amount, advance_date, note, recovered_amount,
+                    id, organization_id, worker_id, amount, advance_date, note, recovered_amount, reverses_id,
                     created_at, updated_at, server_version
                 ) VALUES (
-                    :id, :orgId, :workerId, :amount, :advanceDate, :note, :recoveredAmount,
+                    :id, :orgId, :workerId, :amount, :advanceDate, :note, :recoveredAmount, :reversesId,
                     :now, :now, nextval('server_version_seq')
                 )
                 RETURNING *
@@ -411,8 +412,29 @@ public class JdbcSyncStore implements SyncStore {
                 .addValue("advanceDate", Date.valueOf(advanceDate))
                 .addValue("note", note, Types.VARCHAR)
                 .addValue("recoveredAmount", recoveredAmount)
+                .addValue("reversesId", reversesId, Types.OTHER)
                 .addValue("now", Timestamp.from(updatedAt));
         return jdbc.queryForObject(sql, params, mapperFor("advance"));
+    }
+
+    @Override
+    public boolean existsAdvanceReversal(UUID organizationId, UUID reversesId) {
+        String sql = """
+                SELECT EXISTS (
+                    SELECT 1 FROM advances
+                    WHERE organization_id = :orgId
+                      AND reverses_id = :reversesId
+                      AND deleted_at IS NULL
+                )
+                """;
+        Boolean exists = jdbc.queryForObject(
+                sql,
+                new MapSqlParameterSource()
+                        .addValue("orgId", organizationId)
+                        .addValue("reversesId", reversesId),
+                Boolean.class
+        );
+        return Boolean.TRUE.equals(exists);
     }
 
     @Override
@@ -573,6 +595,7 @@ public class JdbcSyncStore implements SyncStore {
                 data.put("advanceDate", toLocalDateString(rs.getDate("advance_date")));
                 data.put("note", rs.getString("note"));
                 data.put("recoveredAmount", rs.getBigDecimal("recovered_amount"));
+                data.put("reversesId", rs.getObject("reverses_id", UUID.class));
             }
             case "payment" -> {
                 data.put("workerId", rs.getObject("worker_id", UUID.class));

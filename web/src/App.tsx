@@ -8,6 +8,8 @@ import { InitialLoadGate } from './components/layout/InitialLoadGate';
 import { AttendanceScreen } from './features/attendance/AttendanceScreen';
 import { AttendanceHistoryScreen } from './features/attendance/AttendanceHistoryScreen';
 import { WorkersScreen } from './features/workers/WorkersScreen';
+import { AdvancesScreen } from './features/advances/AdvancesScreen';
+import { PayrollScreen } from './features/payroll/PayrollScreen';
 import { SitesScreen } from './features/sites/SitesScreen';
 import { UserManagementScreen } from './features/user/UserManagementScreen';
 import { ReloadPrompt } from './components/common/ReloadPrompt';
@@ -62,6 +64,9 @@ export const App: React.FC = () => {
             <Route path="/attendance/history/:workerId" element={<AttendanceHistoryScreen />} />
             <Route path="/history" element={<AttendanceHistoryScreen />} />
             <Route path="/workers" element={<WorkersScreen />} />
+            <Route path="/payroll" element={<PayrollScreen />} />
+            <Route path="/advances" element={<AdvancesScreen />} />
+            <Route path="/advances/:workerId" element={<AdvancesScreen />} />
             <Route path="/sites" element={<SitesScreen />} />
             <Route path="/team" element={<UserManagementScreen />} />
           </Route>

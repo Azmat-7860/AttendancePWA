@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   LogOut,
   UserCheck,
+  IndianRupee,
 } from 'lucide-react';
 
 export const AppLayout: React.FC = () => {
@@ -147,6 +148,18 @@ export const AppLayout: React.FC = () => {
           >
             <Users className="w-5 h-5 mb-0.5" />
             <span>{t('nav.workers')}</span>
+          </NavLink>
+
+          <NavLink
+            to="/payroll"
+            className={({ isActive }) =>
+              `flex flex-col items-center justify-center w-full min-h-[48px] py-1 text-[11px] font-semibold transition-colors ${
+                isActive ? 'text-brand-600 font-bold' : 'text-slate-500 hover:text-steel-900'
+              }`
+            }
+          >
+            <IndianRupee className="w-5 h-5 mb-0.5" />
+            <span>{t('nav.payroll')}</span>
           </NavLink>
 
           <NavLink

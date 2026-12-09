@@ -33,6 +33,9 @@ export class AttendanceDatabase extends Dexie {
     this.version(2).stores({
       workers: 'id, name, active, siteId, syncStatus, updatedAt, deletedAt',
     });
+    this.version(3).stores({
+      advances: 'id, workerId, advanceDate, reversesId, syncStatus, updatedAt, deletedAt',
+    });
   }
 }
 

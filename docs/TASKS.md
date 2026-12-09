@@ -115,9 +115,9 @@ Tick the box only when every acceptance criterion (AC) is met.
   - AC: all cases in `shared/fixtures/payroll.json` pass; amounts use BigDecimal and round HALF_UP at the end of the worker's total.
 - [x] **T3-02 Payroll calculation, TypeScript** (TRD 12). Depends: T0-03
   - AC: the same fixtures pass in Vitest. A change to the fixtures fails one side if the other is not updated.
-- [ ] **T3-03 Advances** (PRD 6.5). Depends: T2-08
+- [x] **T3-03 Advances** (PRD 6.5). Depends: T2-08
   - AC: add and list advances per worker; recovered amount is tracked; records are append-only and corrected by a reversing entry.
-- [ ] **T3-04 Payroll screen** (PRD 6.5). Depends: T3-02, T3-03, T2-09
+- [x] **T3-04 Payroll screen** (PRD 6.5). Depends: T3-02, T3-03, T2-09
   - AC: pick a period and see per worker: days, overtime, gross, advances recovered and net, plus totals.
   - AC: figures match the server calculation for the same data.
 - [ ] **T3-05 Payment records** (PRD 6.5). Depends: T3-04

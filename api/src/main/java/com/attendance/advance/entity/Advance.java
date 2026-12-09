@@ -31,6 +31,9 @@ public class Advance extends BaseTenantEntity {
     @Column(name = "recovered_amount", nullable = false, precision = 12, scale = 2)
     private BigDecimal recoveredAmount = BigDecimal.ZERO;
 
+    @Column(name = "reverses_id")
+    private UUID reversesId;
+
     public Advance() {
     }
 
@@ -72,5 +75,13 @@ public class Advance extends BaseTenantEntity {
 
     public void setRecoveredAmount(BigDecimal recoveredAmount) {
         this.recoveredAmount = recoveredAmount;
+    }
+
+    public UUID getReversesId() {
+        return reversesId;
+    }
+
+    public void setReversesId(UUID reversesId) {
+        this.reversesId = reversesId;
     }
 }
