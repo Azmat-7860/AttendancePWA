@@ -7,15 +7,17 @@ import {
   listActiveWorkers,
   listAdvancesByWorker,
   listAllAdvances,
+  listAllPayments,
   listAllSites,
   listAllWorkers,
   listAttendanceBySiteAndDate,
   listAttendanceByWorker,
   listAttendanceByWorkerAndMonth,
   listAttendanceInRange,
+  listPaymentsByWorker,
 } from './repositories';
 import { listAttendanceConflicts, type AttendanceConflictItem } from '../sync/conflictResolver';
-import type { AdvanceRecord, AttendanceRecord, SiteRecord, WorkerRecord } from './types';
+import type { AdvanceRecord, AttendanceRecord, PaymentRecord, SiteRecord, WorkerRecord } from './types';
 
 export function useLiveQuery<T>(
   querier: () => Promise<T> | T,
@@ -125,6 +127,21 @@ export function useAttendanceInRange(
   return useLiveQuery(
     () => listAttendanceInRange(from, to, database),
     [from, to, database],
+    []
+  );
+}
+
+export function useAllPayments(database: AttendanceDatabase = db): PaymentRecord[] {
+  return useLiveQuery(() => listAllPayments(database), [database], []);
+}
+
+export function useWorkerPayments(
+  workerId: string | null,
+  database: AttendanceDatabase = db
+): PaymentRecord[] {
+  return useLiveQuery(
+    () => (workerId ? listPaymentsByWorker(workerId, database) : []),
+    [workerId, database],
     []
   );
 }

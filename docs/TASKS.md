@@ -120,11 +120,11 @@ Tick the box only when every acceptance criterion (AC) is met.
 - [x] **T3-04 Payroll screen** (PRD 6.5). Depends: T3-02, T3-03, T2-09
   - AC: pick a period and see per worker: days, overtime, gross, advances recovered and net, plus totals.
   - AC: figures match the server calculation for the same data.
-- [ ] **T3-05 Payment records** (PRD 6.5). Depends: T3-04
+- [x] **T3-05 Payment records** (PRD 6.5). Depends: T3-04
   - AC: record partial or full payments with date and mode; show the pending balance and payment history.
-- [ ] **T3-06 Period locking** (TRD 9, 11.5). Depends: T3-04
+- [x] **T3-06 Period locking** (TRD 9, 11.5). Depends: T3-04
   - AC: the Owner can lock a period; edits are rejected with `PERIOD_LOCKED` except by the Owner.
-- [ ] **T3-07 On-device reports and export** (PRD 6.7). Depends: T2-09
+- [x] **T3-07 On-device reports and export** (PRD 6.7). Depends: T2-09
   - AC: daily, weekly and monthly attendance, per-worker and per-site summaries work offline.
   - AC: export to CSV and PDF, and share through the phone's share sheet.
 - [x] **T3-08 Audit log** (TRD 9, 15). Depends: T2-02

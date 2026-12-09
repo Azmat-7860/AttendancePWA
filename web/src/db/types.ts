@@ -54,12 +54,14 @@ export interface AdvanceRecord extends SyncableRecord {
 
 export interface PaymentRecord extends SyncableRecord {
   workerId: string;
-  amount: string;
-  paidAt: string;
-  mode: string;
   periodStart: string;
   periodEnd: string;
-  reversesId: string | null;
+  gross: string;
+  deductions: string;
+  net: string;
+  paidAmount: string;
+  paidOn: string;
+  mode: string;
 }
 
 export interface OutboxRecord {

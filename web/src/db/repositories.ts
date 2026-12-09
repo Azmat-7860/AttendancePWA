@@ -672,22 +672,35 @@ export async function reverseAdvanceOffline(
   );
 }
 
+export async function listAllPayments(
+  database: AttendanceDatabase = db
+): Promise<PaymentRecord[]> {
+  const rows = await database.payments.toArray();
+  return rows
+    .filter((r) => r.deletedAt === null)
+    .sort((a, b) => b.paidOn.localeCompare(a.paidOn) || b.updatedAt.localeCompare(a.updatedAt));
+}
+
 export async function listPaymentsByWorker(
   workerId: string,
   database: AttendanceDatabase = db
 ): Promise<PaymentRecord[]> {
   const rows = await database.payments.where('workerId').equals(workerId).toArray();
-  return rows.filter((r) => r.deletedAt === null).sort((a, b) => a.paidAt.localeCompare(b.paidAt));
+  return rows
+    .filter((r) => r.deletedAt === null)
+    .sort((a, b) => b.paidOn.localeCompare(a.paidOn) || b.updatedAt.localeCompare(a.updatedAt));
 }
 
 export interface AddPaymentInput {
   workerId: string;
-  amount: string;
-  mode: string;
   periodStart: string;
   periodEnd: string;
-  paidAt?: string;
-  reversesId?: string | null;
+  gross?: string;
+  deductions?: string;
+  net?: string;
+  paidAmount: string;
+  paidOn?: string;
+  mode: string;
 }
 
 export async function addPaymentOffline(
@@ -699,12 +712,14 @@ export async function addPaymentOffline(
   const record: PaymentRecord = {
     id,
     workerId: input.workerId,
-    amount: input.amount,
-    paidAt: input.paidAt ?? timestamp,
-    mode: input.mode,
     periodStart: input.periodStart,
     periodEnd: input.periodEnd,
-    reversesId: input.reversesId ?? null,
+    gross: input.gross ?? '0.00',
+    deductions: input.deductions ?? '0.00',
+    net: input.net ?? '0.00',
+    paidAmount: input.paidAmount,
+    paidOn: input.paidOn ?? timestamp,
+    mode: input.mode,
     updatedAt: timestamp,
     syncStatus: 'pending',
     serverVersion: 0,
@@ -721,12 +736,14 @@ export async function addPaymentOffline(
         0,
         {
           workerId: record.workerId,
-          amount: record.amount,
-          paidAt: record.paidAt,
-          mode: record.mode,
           periodStart: record.periodStart,
           periodEnd: record.periodEnd,
-          reversesId: record.reversesId,
+          gross: record.gross,
+          deductions: record.deductions,
+          net: record.net,
+          paidAmount: record.paidAmount,
+          paidOn: record.paidOn,
+          mode: record.mode,
         },
         timestamp
       )

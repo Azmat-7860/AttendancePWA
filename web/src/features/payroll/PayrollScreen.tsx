@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
@@ -6,16 +6,23 @@ import {
   Calendar,
   ChevronLeft,
   ChevronRight,
+  FileText,
   IndianRupee,
+  Lock,
+  LockOpen,
   Users,
   Wallet,
 } from 'lucide-react';
+import { useAuth } from '../auth/useAuth';
 import {
   useAllAdvances,
+  useAllPayments,
   useAllSites,
   useAllWorkers,
   useAttendanceInRange,
 } from '../../db/hooks';
+import { summarizeWorkerPayments } from '../payments/paymentCalculations';
+import { payrollPeriodApiClient, type PayrollPeriodDto } from './payrollPeriodApi';
 import { buildPayrollReport } from './payrollReport';
 
 function getMonthRange(year: number, monthIndex: number): { from: string; to: string } {
@@ -35,6 +42,8 @@ function shiftMonthRange(from: string, delta: number): { from: string; to: strin
 
 export const PayrollScreen: React.FC = () => {
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const isOwner = user?.role === 'OWNER';
 
   const initialRange = useMemo(() => {
     const now = new Date();
@@ -44,10 +53,71 @@ export const PayrollScreen: React.FC = () => {
   const [fromDate, setFromDate] = useState(initialRange.from);
   const [toDate, setToDate] = useState(initialRange.to);
   const [selectedSiteId, setSelectedSiteId] = useState<string>('');
+  const [periods, setPeriods] = useState<PayrollPeriodDto[]>([]);
+  const [isTogglingLock, setIsTogglingLock] = useState(false);
+  const [lockError, setLockError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    payrollPeriodApiClient
+      .listPeriods()
+      .then((list) => {
+        if (!cancelled) setPeriods(list);
+      })
+      .catch(() => {
+        // Offline or unauthenticated in local preview: leave periods empty
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const matchingPeriod = useMemo(() => {
+    const exact = periods.find(
+      (p) => p.startDate === fromDate && p.endDate === toDate
+    );
+    if (exact) return exact;
+    return periods.find(
+      (p) => p.status === 'LOCKED' && p.startDate <= toDate && p.endDate >= fromDate
+    );
+  }, [periods, fromDate, toDate]);
+
+  const isPeriodLocked = matchingPeriod?.status === 'LOCKED';
+
+  const handleTogglePeriodLock = async () => {
+    if (!isOwner || isTogglingLock) return;
+    setIsTogglingLock(true);
+    setLockError(null);
+    try {
+      let updated: PayrollPeriodDto;
+      if (isPeriodLocked && matchingPeriod) {
+        updated = await payrollPeriodApiClient.unlockPeriod(matchingPeriod.id);
+      } else if (matchingPeriod) {
+        updated = await payrollPeriodApiClient.lockPeriod(matchingPeriod.id);
+      } else {
+        const created = await payrollPeriodApiClient.createPeriod(fromDate, toDate);
+        updated = await payrollPeriodApiClient.lockPeriod(created.id);
+      }
+      setPeriods((prev) => {
+        const idx = prev.findIndex((p) => p.id === updated.id);
+        if (idx >= 0) {
+          const next = [...prev];
+          next[idx] = updated;
+          return next;
+        }
+        return [updated, ...prev];
+      });
+    } catch {
+      setLockError(t('payroll.lockError'));
+    } finally {
+      setIsTogglingLock(false);
+    }
+  };
 
   const workers = useAllWorkers();
   const sites = useAllSites();
   const advances = useAllAdvances();
+  const payments = useAllPayments();
   const attendance = useAttendanceInRange(fromDate, toDate);
 
   const report = useMemo(
@@ -89,8 +159,63 @@ export const PayrollScreen: React.FC = () => {
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">{t('payroll.subtitle')}</p>
           </div>
-          <span className="text-[11px] text-slate-500">{t('payroll.offlineNote')}</span>
+          <div className="flex items-center flex-wrap gap-2">
+            <span
+              className={`inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-full border ${
+                isPeriodLocked
+                  ? 'bg-rose-50 text-rose-800 border-rose-200'
+                  : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              }`}
+            >
+              {isPeriodLocked ? (
+                <Lock className="w-3.5 h-3.5 mr-1" />
+              ) : (
+                <LockOpen className="w-3.5 h-3.5 mr-1" />
+              )}
+              {isPeriodLocked ? t('payroll.periodLocked') : t('payroll.periodOpen')}
+            </span>
+
+            {isOwner && (
+              <button
+                type="button"
+                onClick={handleTogglePeriodLock}
+                disabled={isTogglingLock}
+                className={`inline-flex items-center justify-center px-3.5 py-2 text-xs font-bold rounded-xl min-h-[48px] transition-colors ${
+                  isPeriodLocked
+                    ? 'bg-slate-100 hover:bg-slate-200 text-steel-900 border border-slate-300'
+                    : 'bg-steel-800 hover:bg-steel-900 text-white'
+                }`}
+              >
+                {isPeriodLocked ? (
+                  <LockOpen className="w-4 h-4 mr-1.5" />
+                ) : (
+                  <Lock className="w-4 h-4 mr-1.5" />
+                )}
+                <span>
+                  {isTogglingLock
+                    ? t('payroll.locking')
+                    : isPeriodLocked
+                      ? t('payroll.unlockPeriod')
+                      : t('payroll.lockPeriod')}
+                </span>
+              </button>
+            )}
+
+            <Link
+              to="/reports"
+              className="inline-flex items-center justify-center px-3.5 py-2 text-xs font-bold rounded-xl min-h-[48px] bg-white border border-slate-200 hover:bg-slate-50 text-steel-900"
+            >
+              <FileText className="w-4 h-4 mr-1.5 text-brand-600" />
+              <span>{t('nav.reports')}</span>
+            </Link>
+          </div>
         </div>
+        <div className="text-[11px] text-slate-500">{t('payroll.offlineNote')}</div>
+        {lockError && (
+          <div className="p-2.5 bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs">
+            {lockError}
+          </div>
+        )}
 
         {/* Month Stepper */}
         <div className="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-1.5">
@@ -227,11 +352,20 @@ export const PayrollScreen: React.FC = () => {
         </div>
       ) : (
         <div className="space-y-3">
-          {report.workers.map((line) => (
-            <div
-              key={line.workerId}
-              className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4"
-            >
+          {report.workers.map((line) => {
+            const workerPayments = payments.filter((p) => p.workerId === line.workerId);
+            const paymentSummary = summarizeWorkerPayments(
+              workerPayments,
+              line.net,
+              fromDate,
+              toDate
+            );
+
+            return (
+              <div
+                key={line.workerId}
+                className="bg-white rounded-2xl shadow-sm border border-slate-200 p-4"
+              >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h3 className="font-bold text-steel-900 text-base">{line.workerName}</h3>
@@ -288,12 +422,18 @@ export const PayrollScreen: React.FC = () => {
               </div>
 
               <div className="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
-                <div>
+                <div className="flex items-center flex-wrap gap-1.5">
                   {line.outstandingAdvance !== '0.00' && (
                     <span className="inline-flex items-center text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">
                       {t('payroll.outstandingAdvance', { amount: line.outstandingAdvance })}
                     </span>
                   )}
+                  <span className="inline-flex items-center text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-steel-900 tabular-nums">
+                    {t('payroll.paidAndBalance', {
+                      paid: paymentSummary.totalPaid,
+                      balance: paymentSummary.pendingBalance,
+                    })}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Link
@@ -310,10 +450,18 @@ export const PayrollScreen: React.FC = () => {
                     <Wallet className="w-3.5 h-3.5 text-brand-600" />
                     <span>{t('workers.advancesButton')}</span>
                   </Link>
+                  <Link
+                    to={`/payments/${line.workerId}?from=${fromDate}&to=${toDate}`}
+                    className="text-[11px] font-semibold min-h-[48px] px-3 py-1.5 rounded-lg border border-brand-200 bg-brand-50 hover:bg-brand-100 text-brand-700 flex items-center gap-1"
+                  >
+                    <IndianRupee className="w-3.5 h-3.5" />
+                    <span>{t('payroll.paymentsButton')}</span>
+                  </Link>
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

@@ -15,6 +15,7 @@ import {
   Plus,
   Search,
   AlertTriangle,
+  FileText,
 } from 'lucide-react';
 import {
   useActiveSites,
@@ -496,15 +497,24 @@ export const AttendanceScreen: React.FC = () => {
           </div>
         </div>
 
-        {!isToday && (
-          <button
-            type="button"
-            onClick={jumpToToday}
-            className="min-h-[40px] px-3 py-1.5 rounded-xl bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold hover:bg-brand-100 transition-colors"
+        <div className="flex items-center gap-2">
+          <Link
+            to="/reports"
+            className="min-h-[48px] px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-steel-900 text-xs font-bold hover:bg-slate-50 flex items-center gap-1.5"
           >
-            {t('attendance.jumpToToday')}
-          </button>
-        )}
+            <FileText className="w-4 h-4 text-brand-600" />
+            <span>{t('nav.reports')}</span>
+          </Link>
+          {!isToday && (
+            <button
+              type="button"
+              onClick={jumpToToday}
+              className="min-h-[48px] px-3 py-1.5 rounded-xl bg-brand-50 border border-brand-200 text-brand-700 text-xs font-bold hover:bg-brand-100 transition-colors"
+            >
+              {t('attendance.jumpToToday')}
+            </button>
+          )}
+        </div>
       </div>
 
       {/* ── Unified Date & Site Control Card ── */}

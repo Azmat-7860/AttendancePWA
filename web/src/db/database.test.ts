@@ -157,7 +157,10 @@ describe('Local Dexie database layer (T2-01)', () => {
     await addPaymentOffline(
       {
         workerId: worker.id,
-        amount: '5000.00',
+        paidAmount: '5000.00',
+        gross: '5000.00',
+        deductions: '0.00',
+        net: '5000.00',
         mode: 'CASH',
         periodStart: '2026-11-01',
         periodEnd: '2026-11-30',

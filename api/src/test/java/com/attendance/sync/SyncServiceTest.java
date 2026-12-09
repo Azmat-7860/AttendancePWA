@@ -422,6 +422,71 @@ class SyncServiceTest {
     }
 
     @Test
+    @DisplayName("Owner can push append-only payments; updates/deletes are immutable and supervisor is forbidden")
+    void paymentsAppendOnlyAndRoleCheck() {
+        UUID workerId = UUID.randomUUID();
+        UUID paymentId = UUID.randomUUID();
+        UUID mCreate = UUID.randomUUID();
+        UUID mUpdate = UUID.randomUUID();
+        UUID mDelete = UUID.randomUUID();
+        UUID mSup = UUID.randomUUID();
+
+        SyncRecordDto createdDto = new SyncRecordDto(
+                "payment", paymentId, orgId, 40L, Instant.now(), Instant.now(), null,
+                Map.of("paidAmount", new BigDecimal("2500.00"), "mode", "CASH")
+        );
+
+        when(processedMutationRepository.findByOrganizationIdAndMutationId(eq(orgId), any()))
+                .thenReturn(Optional.empty());
+        when(syncStore.existsInTenant(orgId, "worker", workerId)).thenReturn(true);
+        when(syncStore.findRecord(orgId, "payment", paymentId))
+                .thenReturn(Optional.empty())
+                .thenReturn(Optional.of(createdDto))
+                .thenReturn(Optional.of(createdDto));
+        when(syncStore.insertPayment(
+                eq(orgId), eq(paymentId), eq(workerId),
+                eq(LocalDate.of(2026, 11, 1)), eq(LocalDate.of(2026, 11, 30)),
+                any(), any(), any(), eq(new BigDecimal("2500.00")), any(), eq("CASH"), any()
+        )).thenReturn(createdDto);
+
+        ObjectNode payload = objectMapper.createObjectNode()
+                .put("workerId", workerId.toString())
+                .put("periodStart", "2026-11-01")
+                .put("periodEnd", "2026-11-30")
+                .put("gross", "5000.00")
+                .put("deductions", "500.00")
+                .put("net", "4500.00")
+                .put("paidAmount", "2500.00")
+                .put("paidOn", "2026-11-30T10:00:00Z")
+                .put("mode", "CASH");
+
+        SyncPushResponse ownerResponse = syncService.push(
+                new SyncPushRequest(List.of(
+                        new SyncMutationRequest(mCreate, "payment", paymentId, "upsert", null, payload, Instant.now()),
+                        new SyncMutationRequest(mUpdate, "payment", paymentId, "upsert", null, payload, Instant.now()),
+                        new SyncMutationRequest(mDelete, "payment", paymentId, "delete", null, null, Instant.now())
+                )),
+                ownerPrincipal
+        );
+
+        assertThat(ownerResponse.results()).hasSize(3);
+        assertThat(ownerResponse.results().get(0).status()).isEqualTo(SyncMutationStatus.APPLIED);
+        assertThat(ownerResponse.results().get(1).status()).isEqualTo(SyncMutationStatus.REJECTED);
+        assertThat(ownerResponse.results().get(1).reason()).isEqualTo("APPEND_ONLY_IMMUTABLE");
+        assertThat(ownerResponse.results().get(2).status()).isEqualTo(SyncMutationStatus.REJECTED);
+        assertThat(ownerResponse.results().get(2).reason()).isEqualTo("APPEND_ONLY_IMMUTABLE");
+
+        SyncPushResponse supResponse = syncService.push(
+                new SyncPushRequest(List.of(
+                        new SyncMutationRequest(mSup, "payment", UUID.randomUUID(), "upsert", null, payload, Instant.now())
+                )),
+                supervisorPrincipal
+        );
+        assertThat(supResponse.results().get(0).status()).isEqualTo(SyncMutationStatus.REJECTED);
+        assertThat(supResponse.results().get(0).reason()).isEqualTo("FORBIDDEN");
+    }
+
+    @Test
     @DisplayName("Soft delete on attendance sets tombstone and requires matching baseVersion")
     void softDeleteAttendanceChecksVersion() {
         UUID mutationId = UUID.randomUUID();

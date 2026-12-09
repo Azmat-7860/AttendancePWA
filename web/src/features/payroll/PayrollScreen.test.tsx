@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/config';
 import { db } from '../../db/database';
 import {
@@ -10,14 +10,36 @@ import {
   saveSiteOffline,
   saveWorkerOffline,
 } from '../../db/repositories';
+import { payrollPeriodApiClient } from './payrollPeriodApi';
 import { PayrollScreen } from './PayrollScreen';
+
+let mockRole: 'OWNER' | 'SUPERVISOR' = 'OWNER';
+
+vi.mock('../auth/useAuth', () => ({
+  useAuth: () => ({
+    user: {
+      id: 'user-1',
+      email: 'owner@example.com',
+      name: 'Owner User',
+      role: mockRole,
+      organizationId: 'org-1',
+    },
+    isAuthenticated: true,
+    isLoading: false,
+    logout: vi.fn(),
+  }),
+}));
 
 describe('PayrollScreen (T3-04)', () => {
   beforeEach(async () => {
+    mockRole = 'OWNER';
+    vi.restoreAllMocks();
+    vi.spyOn(payrollPeriodApiClient, 'listPeriods').mockResolvedValue([]);
     await db.sites.clear();
     await db.workers.clear();
     await db.attendance.clear();
     await db.advances.clear();
+    await db.payments.clear();
     await db.outbox.clear();
   });
 
@@ -113,6 +135,57 @@ describe('PayrollScreen (T3-04)', () => {
 
     await waitFor(() => {
       expect(screen.getAllByText('₹0.00').length).toBeGreaterThanOrEqual(3);
+    });
+  });
+
+  it('allows owner to lock and unlock a payroll period', async () => {
+    const createSpy = vi.spyOn(payrollPeriodApiClient, 'createPeriod').mockResolvedValue({
+      id: 'period-1',
+      startDate: '2026-12-01',
+      endDate: '2026-12-31',
+      status: 'OPEN',
+      lockedBy: null,
+      createdAt: '2026-12-09T10:00:00Z',
+      updatedAt: '2026-12-09T10:00:00Z',
+    });
+    const lockSpy = vi.spyOn(payrollPeriodApiClient, 'lockPeriod').mockResolvedValue({
+      id: 'period-1',
+      startDate: '2026-12-01',
+      endDate: '2026-12-31',
+      status: 'LOCKED',
+      lockedBy: 'user-1',
+      createdAt: '2026-12-09T10:00:00Z',
+      updatedAt: '2026-12-09T10:01:00Z',
+    });
+    const unlockSpy = vi.spyOn(payrollPeriodApiClient, 'unlockPeriod').mockResolvedValue({
+      id: 'period-1',
+      startDate: '2026-12-01',
+      endDate: '2026-12-31',
+      status: 'OPEN',
+      lockedBy: null,
+      createdAt: '2026-12-09T10:00:00Z',
+      updatedAt: '2026-12-09T10:02:00Z',
+    });
+
+    render(
+      <MemoryRouter>
+        <PayrollScreen />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByText('Period Open')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Lock Period'));
+
+    await waitFor(() => {
+      expect(createSpy).toHaveBeenCalledTimes(1);
+      expect(lockSpy).toHaveBeenCalledWith('period-1');
+      expect(screen.getByText('Period Locked')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText('Unlock Period'));
+    await waitFor(() => {
+      expect(unlockSpy).toHaveBeenCalledWith('period-1');
+      expect(screen.getByText('Period Open')).toBeInTheDocument();
     });
   });
 });
