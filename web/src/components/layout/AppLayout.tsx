@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../features/auth/useAuth';
 import { syncEngine, useSyncStatus } from '../../sync';
 import { SyncStatusBar } from '../common/SyncStatusBar';
+import { FailedReportBanner } from '../common/FailedReportBanner';
 import { JmeLogo } from '../common/JmeLogo';
 import {
   CalendarCheck,
@@ -49,6 +50,8 @@ export const AppLayout: React.FC = () => {
         needsAttentionCount={syncStatus.conflictCount}
         onRetry={() => syncEngine.retryFailedAndSync()}
       />
+
+      <FailedReportBanner />
 
       {/* 2. Top Header Bar (High Contrast Gunmetal Steel for Sunlight) */}
       <header className="bg-steel-800 text-white shadow-md border-b-2 border-brand-600 sticky top-0 z-30">

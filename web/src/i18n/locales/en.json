@@ -388,7 +388,9 @@
     "workersCount": "{{count}} workers",
     "noData": "No attendance records for this period.",
     "shareTitle": "Attendance Report ({{from}} to {{to}})",
-    "shareText": "Attendance summary from {{from}} to {{to}}"
+    "shareText": "Attendance summary from {{from}} to {{to}}",
+    "failedBanner": "Monthly report email failed for {{month}} (v{{version}}). Please check recipients.",
+    "checkRecipients": "Check Recipients"
   },
   "settings": {
     "recipientsTitle": "Monthly Report Recipients",

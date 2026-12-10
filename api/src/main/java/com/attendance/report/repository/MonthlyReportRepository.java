@@ -30,4 +30,9 @@ public interface MonthlyReportRepository extends JpaRepository<MonthlyReport, UU
             String periodMonth,
             MonthlyReportStatus status
     );
+
+    List<MonthlyReport> findByOrganizationIdAndStatusAndDeletedAtIsNullOrderByPeriodMonthDescVersionDesc(
+            UUID organizationId,
+            MonthlyReportStatus status
+    );
 }
