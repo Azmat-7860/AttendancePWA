@@ -15,6 +15,7 @@
     "reports": "Reports",
     "sites": "Sites",
     "team": "Team & Access",
+    "settings": "Settings",
     "logout": "Sign Out"
   },
   "sync": {
@@ -388,6 +389,29 @@
     "noData": "No attendance records for this period.",
     "shareTitle": "Attendance Report ({{from}} to {{to}})",
     "shareText": "Attendance summary from {{from}} to {{to}}"
+  },
+  "settings": {
+    "recipientsTitle": "Monthly Report Recipients",
+    "recipientsSubtitle": "Manage email addresses that receive the automated month-end attendance PDF.",
+    "emailLabel": "Recipient Email",
+    "emailPlaceholder": "accountant@company.com",
+    "nameLabel": "Recipient Name",
+    "namePlaceholder": "Name (optional)",
+    "addRecipient": "Add",
+    "removeRecipient": "Remove recipient",
+    "active": "Active",
+    "paused": "Paused",
+    "emptyRecipients": "No report recipients configured yet.",
+    "saveRecipients": "Save Recipients",
+    "saving": "Saving...",
+    "savedSuccess": "Report recipients saved.",
+    "invalidEmail": "Enter a valid email address.",
+    "duplicateEmail": "This email is already in the list.",
+    "loadError": "Could not load report recipients.",
+    "saveError": "Could not save report recipients.",
+    "authRequired": "Sign in online to load and save report recipients.",
+    "ownerOnlyTitle": "Owner Access Only",
+    "ownerOnlySubtitle": "Only the organization owner can manage report recipients."
   },
   "common": {
     "loading": "Loading...",

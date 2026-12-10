@@ -136,7 +136,7 @@ Tick the box only when every acceptance criterion (AC) is met.
   - AC: one section per site with a worker by day grid (P, A, H, L), weekly offs shaded, per-worker totals, site and organization totals, a data-as-of line, page numbers and report version.
   - AC: A4 landscape with the header repeated on every page; Hindi and Odia names render correctly; generation is done one site at a time to keep memory low.
   - AC: the wage summary page is optional and off by default.
-- [ ] **T4-02 Report data and recipients** (TRD 9, 13.3). Depends: T4-01
+- [x] **T4-02 Report data and recipients** (TRD 9, 13.3). Depends: T4-01
   - AC: `monthly_reports` and `report_recipients` tables are in use; the Owner manages recipients in Settings.
 - [ ] **T4-03 Email sending** (TRD 13.3). Depends: T4-02
   - AC: the PDF is sent as an attachment through the provider's HTTPS API with a summary in the body.

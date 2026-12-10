@@ -14,6 +14,7 @@ import { PaymentsScreen } from './features/payments/PaymentsScreen';
 import { ReportsScreen } from './features/reports/ReportsScreen';
 import { SitesScreen } from './features/sites/SitesScreen';
 import { UserManagementScreen } from './features/user/UserManagementScreen';
+import { SettingsScreen } from './features/settings/SettingsScreen';
 import { ReloadPrompt } from './components/common/ReloadPrompt';
 
 const ProtectedRoutes: React.FC = () => {
@@ -74,6 +75,7 @@ export const App: React.FC = () => {
             <Route path="/advances/:workerId" element={<AdvancesScreen />} />
             <Route path="/sites" element={<SitesScreen />} />
             <Route path="/team" element={<UserManagementScreen />} />
+            <Route path="/settings" element={<SettingsScreen />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

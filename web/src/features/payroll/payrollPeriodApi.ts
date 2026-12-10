@@ -1,4 +1,5 @@
 import { getStoredAccessToken } from '../../sync/syncApi';
+import { refreshStoredSession, toApiHttpError } from '../../lib/apiClientHelper';
 
 export type PayrollPeriodStatus = 'OPEN' | 'LOCKED';
 
@@ -51,11 +52,8 @@ export class PayrollPeriodApiClient {
     });
 
     if (res.status === 401) {
-      const refreshed = await this.fetchFn(`${this.authBaseUrl}/refresh`, {
-        method: 'POST',
-        credentials: 'include',
-      });
-      if (refreshed.ok) {
+      const refreshed = await refreshStoredSession(this.authBaseUrl, this.fetchFn);
+      if (refreshed) {
         res = await this.fetchFn(`${this.baseUrl}${path}`, {
           ...init,
           headers: this.getHeaders(),
@@ -65,7 +63,7 @@ export class PayrollPeriodApiClient {
     }
 
     if (!res.ok) {
-      throw new Error(`Payroll period request failed (${res.status})`);
+      throw await toApiHttpError(res);
     }
     return res.json() as Promise<T>;
   }
