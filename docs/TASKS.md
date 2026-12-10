@@ -132,7 +132,7 @@ Tick the box only when every acceptance criterion (AC) is met.
 
 ## T4: Monthly report, hardening and pilot (weeks 7 and 8)
 
-- [ ] **T4-01 Monthly PDF generator** (TRD 13.2). Depends: T0-05, T2-02
+- [x] **T4-01 Monthly PDF generator** (TRD 13.2). Depends: T0-05, T2-02
   - AC: one section per site with a worker by day grid (P, A, H, L), weekly offs shaded, per-worker totals, site and organization totals, a data-as-of line, page numbers and report version.
   - AC: A4 landscape with the header repeated on every page; Hindi and Odia names render correctly; generation is done one site at a time to keep memory low.
   - AC: the wage summary page is optional and off by default.

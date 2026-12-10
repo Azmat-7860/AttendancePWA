@@ -22,4 +22,11 @@ public interface AttendanceRepository extends JpaRepository<Attendance, UUID> {
     );
 
     List<Attendance> findByOrganizationId(UUID organizationId);
+
+    List<Attendance> findByOrganizationIdAndSiteIdAndWorkDateBetweenAndDeletedAtIsNull(
+            UUID organizationId,
+            UUID siteId,
+            LocalDate from,
+            LocalDate to
+    );
 }
