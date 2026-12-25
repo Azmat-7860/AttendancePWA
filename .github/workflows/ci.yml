@@ -40,6 +40,39 @@ jobs:
       - name: Unit tests (Vitest)
         run: npm run test
 
+  lighthouse:
+    name: Lighthouse PWA & Performance Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies and build PWA
+        working-directory: web
+        env:
+          VITE_API_BASE_URL: /api/v1
+          VITE_GOOGLE_CLIENT_ID: ci-placeholder.apps.googleusercontent.com
+        run: |
+          npm ci
+          npm run build
+          test -f dist/manifest.webmanifest
+          test -f dist/sw.js
+
+      - name: Run Lighthouse CI
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          staticDistDir: ./web/dist
+          configPath: ./web/lighthouserc.json
+          uploadArtifacts: true
+          temporaryPublicStorage: true
+
   api:
     name: API Build & Tests
     runs-on: ubuntu-latest
