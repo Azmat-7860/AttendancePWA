@@ -25,6 +25,11 @@ public interface MonthlyReportRepository extends JpaRepository<MonthlyReport, UU
             int version
     );
 
+    boolean existsByOrganizationIdAndPeriodMonthAndDeletedAtIsNull(
+            UUID organizationId,
+            String periodMonth
+    );
+
     boolean existsByOrganizationIdAndPeriodMonthAndStatusAndDeletedAtIsNull(
             UUID organizationId,
             String periodMonth,

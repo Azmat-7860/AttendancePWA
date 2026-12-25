@@ -142,7 +142,7 @@ Tick the box only when every acceptance criterion (AC) is met.
   - AC: the PDF is sent as an attachment through the provider's HTTPS API with a summary in the body.
   - AC: failures retry 3 times with increasing delays, then the report becomes FAILED and an in-app banner shows for the Owner.
   - AC: the sender domain is verified (SPF and DKIM) and a real test email reaches an inbox, not spam.
-- [ ] **T4-04 Month-end scheduler** (TRD 13.1). Depends: T4-03
+- [x] **T4-04 Month-end scheduler** (TRD 13.1). Depends: T4-03
   - AC: the job runs on the 1st at 06:00 in the organization's time zone for the previous month.
   - AC: running it twice, or on two instances, sends one email (unique constraint and ShedLock).
   - AC: on startup and hourly it finds any past month without a SENT report and runs it.

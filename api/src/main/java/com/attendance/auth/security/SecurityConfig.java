@@ -34,6 +34,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/dev-login",
                                 "/api/v1/auth/refresh",
                                 "/api/v1/auth/logout",
+                                "/api/v1/jobs/monthly-reports/run",
                                 "/health",
                                 "/actuator/health",
                                 "/v3/api-docs/**",

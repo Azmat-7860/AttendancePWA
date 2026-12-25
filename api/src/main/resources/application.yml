@@ -44,6 +44,9 @@ app:
     from-name: ${EMAIL_FROM_NAME:Attendance Reports}
     max-retries: ${EMAIL_MAX_RETRIES:3}
     initial-retry-delay-ms: ${EMAIL_INITIAL_RETRY_DELAY_MS:2000}
+  report:
+    cron-secret: ${REPORT_CRON_SECRET:}
+    scheduler-enabled: ${REPORT_SCHEDULER_ENABLED:true}
 
 ---
 spring:

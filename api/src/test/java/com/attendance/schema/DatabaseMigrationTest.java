@@ -43,7 +43,7 @@ class DatabaseMigrationTest {
     }
 
     @Test
-    @DisplayName("V1 Flyway migration should successfully apply baseline schema to an empty PostgreSQL database")
+    @DisplayName("Flyway migrations should successfully apply schema to an empty PostgreSQL database")
     void shouldApplyBaselineMigrationCleanly() throws Exception {
         assertTrue(postgres.isRunning(), "PostgreSQL container should be running");
 
@@ -55,12 +55,12 @@ class DatabaseMigrationTest {
 
         var migrateResult = flyway.migrate();
         assertTrue(migrateResult.success, "Flyway migration should succeed");
-        assertEquals(1, migrateResult.migrationsExecuted, "Exactly one baseline migration (V1) should be executed");
+        assertEquals(3, migrateResult.migrationsExecuted, "All 3 migrations (V1-V3) should be executed");
 
         MigrationInfo current = flyway.info().current();
         assertNotNull(current, "Current migration info should not be null");
-        assertEquals("1", current.getVersion().getVersion());
-        assertEquals("initial schema", current.getDescription());
+        assertEquals("3", current.getVersion().getVersion());
+        assertEquals("shedlock", current.getDescription());
 
         // Validate table creation and schema constraints directly via JDBC
         try (Connection connection = DriverManager.getConnection(
@@ -84,7 +84,8 @@ class DatabaseMigrationTest {
                     "processed_mutations",
                     "audit_log",
                     "report_recipients",
-                    "monthly_reports"
+                    "monthly_reports",
+                    "shedlock"
             );
 
             Set<String> actualTables = new HashSet<>();
