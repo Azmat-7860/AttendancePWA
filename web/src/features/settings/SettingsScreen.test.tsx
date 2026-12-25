@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/config';
 import { SettingsScreen } from './SettingsScreen';
@@ -10,7 +11,7 @@ describe('SettingsScreen (T4-02)', () => {
     vi.restoreAllMocks();
   });
 
-  it('allows owner to view, add, toggle, and save report recipients', async () => {
+  it('allows owner to navigate to management pages and manage report recipients', async () => {
     vi.spyOn(useAuthModule, 'useAuth').mockReturnValue({
       user: {
         id: 'u-1',
@@ -53,8 +54,15 @@ describe('SettingsScreen (T4-02)', () => {
       updateRecipients,
     } as unknown as ReportRecipientsApiClient;
 
-    render(<SettingsScreen apiClient={mockApi} />);
+    render(
+      <MemoryRouter>
+        <SettingsScreen apiClient={mockApi} />
+      </MemoryRouter>
+    );
 
+    expect(screen.getByRole('link', { name: /Sites/i })).toHaveAttribute('href', '/sites');
+    expect(screen.getByRole('link', { name: /Team & Access/i })).toHaveAttribute('href', '/team');
+    expect(screen.getByRole('link', { name: /Reports/i })).toHaveAttribute('href', '/reports');
     expect(await screen.findByText('accountant@company.com')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Recipient Email'), {
@@ -79,7 +87,7 @@ describe('SettingsScreen (T4-02)', () => {
     expect(await screen.findByText('Report recipients saved.')).toBeInTheDocument();
   });
 
-  it('blocks supervisors from managing report recipients', () => {
+  it('shows navigation links for supervisors without loading owner-only recipients', () => {
     vi.spyOn(useAuthModule, 'useAuth').mockReturnValue({
       user: {
         id: 'u-2',
@@ -99,9 +107,16 @@ describe('SettingsScreen (T4-02)', () => {
     const getRecipients = vi.fn();
     const mockApi = { getRecipients } as unknown as ReportRecipientsApiClient;
 
-    render(<SettingsScreen apiClient={mockApi} />);
+    render(
+      <MemoryRouter>
+        <SettingsScreen apiClient={mockApi} />
+      </MemoryRouter>
+    );
 
-    expect(screen.getByText('Owner Access Only')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Sites/i })).toHaveAttribute('href', '/sites');
+    expect(screen.getByRole('link', { name: /History/i })).toHaveAttribute('href', '/attendance/history');
+    expect(screen.queryByText('Monthly Report Recipients')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Team & Access/i })).not.toBeInTheDocument();
     expect(getRecipients).not.toHaveBeenCalled();
   });
 
@@ -137,7 +152,11 @@ describe('SettingsScreen (T4-02)', () => {
       ),
     });
 
-    render(<SettingsScreen apiClient={client} />);
+    render(
+      <MemoryRouter>
+        <SettingsScreen apiClient={client} />
+      </MemoryRouter>
+    );
 
     expect(
       await screen.findByText('Sign in online to load and save report recipients.')

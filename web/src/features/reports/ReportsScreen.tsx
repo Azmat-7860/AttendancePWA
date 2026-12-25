@@ -27,6 +27,7 @@ import {
   shareOrDownloadFile,
   type ReportViewMode,
 } from './reportExport';
+import { MonthlyReportsPanel } from './MonthlyReportsPanel';
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
@@ -333,6 +334,8 @@ export const ReportsScreen: React.FC = () => {
           ))}
         </div>
       )}
+
+      <MonthlyReportsPanel />
     </div>
   );
 };

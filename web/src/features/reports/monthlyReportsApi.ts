@@ -1,5 +1,23 @@
 import { getStoredAccessToken } from '../../sync/syncApi';
-import { refreshStoredSession, toApiHttpError } from '../../lib/apiClientHelper';
+import {
+  ApiHttpError,
+  refreshStoredSession,
+  toApiHttpError,
+} from '../../lib/apiClientHelper';
+
+export type MonthlyReportStatus = 'PENDING' | 'SENT' | 'FAILED';
+
+export interface MonthlyReportSummaryDto {
+  id: string;
+  periodMonth: string;
+  version: number;
+  status: MonthlyReportStatus;
+  checksum: string | null;
+  generatedAt: string | null;
+  sentAt: string | null;
+  attempts: number;
+  lastError: string | null;
+}
 
 export interface FailedMonthlyReportDto {
   id: string;
@@ -30,30 +48,32 @@ export class MonthlyReportsApiClient {
     this.fetchFn = options.fetchFn ?? globalThis.fetch.bind(globalThis);
   }
 
-  private getHeaders(): Record<string, string> {
+  private getHeaders(contentType?: string): Record<string, string> {
     const token = this.getAccessToken();
-    const headers: Record<string, string> = {
-      'Content-Type': 'application/json',
-    };
+    const headers: Record<string, string> = {};
+    if (contentType) {
+      headers['Content-Type'] = contentType;
+    }
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
     return headers;
   }
 
-  async getFailedReports(): Promise<FailedMonthlyReportDto[]> {
-    let res = await this.fetchFn(`${this.baseUrl}/failed`, {
-      method: 'GET',
-      headers: this.getHeaders(),
+  private async fetchWithRetry(path: string, init: RequestInit): Promise<Response> {
+    let res = await this.fetchFn(`${this.baseUrl}${path}`, {
+      ...init,
       credentials: 'include',
     });
 
     if (res.status === 401) {
       const refreshed = await refreshStoredSession(this.authBaseUrl, this.fetchFn);
       if (refreshed) {
-        res = await this.fetchFn(`${this.baseUrl}/failed`, {
-          method: 'GET',
-          headers: this.getHeaders(),
+        res = await this.fetchFn(`${this.baseUrl}${path}`, {
+          ...init,
+          headers: this.getHeaders(
+            (init.headers as Record<string, string> | undefined)?.['Content-Type']
+          ),
           credentials: 'include',
         });
       }
@@ -63,8 +83,48 @@ export class MonthlyReportsApiClient {
       throw await toApiHttpError(res);
     }
 
+    return res;
+  }
+
+  async listReports(): Promise<MonthlyReportSummaryDto[]> {
+    const res = await this.fetchWithRetry('', {
+      method: 'GET',
+      headers: this.getHeaders('application/json'),
+    });
+    return (await res.json()) as MonthlyReportSummaryDto[];
+  }
+
+  async downloadPdfBlob(periodMonth: string, version?: number): Promise<Blob> {
+    const query = version != null ? `?version=${version}` : '';
+    const res = await this.fetchWithRetry(`/${encodeURIComponent(periodMonth)}/pdf${query}`, {
+      method: 'GET',
+      headers: this.getHeaders(),
+    });
+    return res.blob();
+  }
+
+  async regenerateAndSend(
+    periodMonth: string,
+    includeWageSummary = false
+  ): Promise<MonthlyReportSummaryDto> {
+    const res = await this.fetchWithRetry(
+      `/${encodeURIComponent(periodMonth)}/send?includeWageSummary=${includeWageSummary}`,
+      {
+        method: 'POST',
+        headers: this.getHeaders('application/json'),
+      }
+    );
+    return (await res.json()) as MonthlyReportSummaryDto;
+  }
+
+  async getFailedReports(): Promise<FailedMonthlyReportDto[]> {
+    const res = await this.fetchWithRetry('/failed', {
+      method: 'GET',
+      headers: this.getHeaders('application/json'),
+    });
     return (await res.json()) as FailedMonthlyReportDto[];
   }
 }
 
+export { ApiHttpError };
 export const monthlyReportsApi = new MonthlyReportsApiClient();
