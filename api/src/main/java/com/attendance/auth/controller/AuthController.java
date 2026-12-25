@@ -26,15 +26,18 @@ public class AuthController {
     private final AuthService authService;
     private final UserRepository userRepository;
     private final boolean isSecureCookie;
+    private final boolean devLoginEnabled;
 
     public AuthController(
             AuthService authService,
             UserRepository userRepository,
-            @Value("${app.auth.cookie-secure:false}") boolean isSecureCookie
+            @Value("${app.auth.cookie-secure:false}") boolean isSecureCookie,
+            @Value("${app.auth.dev-login-enabled:false}") boolean devLoginEnabled
     ) {
         this.authService = authService;
         this.userRepository = userRepository;
         this.isSecureCookie = isSecureCookie;
+        this.devLoginEnabled = devLoginEnabled;
     }
 
     @PostMapping("/auth/google")
@@ -49,6 +52,9 @@ public class AuthController {
 
     @PostMapping("/auth/dev-login")
     public ResponseEntity<AuthResponse> devLogin(@RequestParam(name = "role", defaultValue = "OWNER") com.attendance.user.entity.Role role) {
+        if (!devLoginEnabled) {
+            throw new AccessDeniedException("Dev login is disabled");
+        }
         AuthResult result = authService.devLogin(role);
         ResponseCookie cookie = createRefreshTokenCookie(result.rawRefreshToken(), Duration.ofDays(30));
 

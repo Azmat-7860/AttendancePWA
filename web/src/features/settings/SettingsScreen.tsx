@@ -13,6 +13,7 @@ import {
   FileText,
   ShieldCheck,
   ChevronRight,
+  Activity,
 } from 'lucide-react';
 import { useAuth } from '../auth/useAuth';
 import {
@@ -173,6 +174,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       title: t('nav.reports'),
       description: t('settings.reportsDesc'),
       icon: FileText,
+    },
+    {
+      to: '/diagnostics',
+      title: t('diagnostics.navTitle'),
+      description: t('settings.diagnosticsDesc'),
+      icon: Activity,
     },
     ...(isOwner
       ? [

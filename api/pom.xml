@@ -25,6 +25,8 @@
         <google-api-client.version>2.6.0</google-api-client.version>
         <openhtmltopdf.version>1.0.10</openhtmltopdf.version>
         <shedlock.version>5.16.0</shedlock.version>
+        <bucket4j.version>8.10.1</bucket4j.version>
+        <sentry.version>7.18.1</sentry.version>
     </properties>
 
     <dependencies>
@@ -130,6 +132,18 @@
             <groupId>net.javacrumbs.shedlock</groupId>
             <artifactId>shedlock-provider-jdbc-template</artifactId>
             <version>${shedlock.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.bucket4j</groupId>
+            <artifactId>bucket4j-core</artifactId>
+            <version>${bucket4j.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>io.sentry</groupId>
+            <artifactId>sentry-spring-boot-starter-jakarta</artifactId>
+            <version>${sentry.version}</version>
         </dependency>
 
         <dependency>

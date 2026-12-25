@@ -149,7 +149,7 @@ Tick the box only when every acceptance criterion (AC) is met.
   - AC: a protected endpoint lets an external cron service trigger the job.
 - [x] **T4-05 Monthly reports screen** (TRD 13.1, 13.4). Depends: T4-04
   - AC: the Owner sees the list of months with status and version, can download any PDF, and can regenerate and resend; a new version keeps the old one.
-- [ ] **T4-06 Security hardening** (TRD 15). Depends: T3-08
+- [x] **T4-06 Security hardening** (TRD 15). Depends: T3-08
   - AC: rate limiting on auth and sync endpoints, a CORS allow-list, security headers and HSTS.
   - AC: a test suite proves cross-tenant access fails on every endpoint.
   - AC: dependency scanning is enabled and an OWASP Top 10 review is done and written down.

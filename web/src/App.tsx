@@ -15,6 +15,7 @@ import { ReportsScreen } from './features/reports/ReportsScreen';
 import { SitesScreen } from './features/sites/SitesScreen';
 import { UserManagementScreen } from './features/user/UserManagementScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
+import { SyncDiagnosticsScreen } from './features/sync/SyncDiagnosticsScreen';
 import { ReloadPrompt } from './components/common/ReloadPrompt';
 
 const ProtectedRoutes: React.FC = () => {
@@ -76,6 +77,7 @@ export const App: React.FC = () => {
             <Route path="/sites" element={<SitesScreen />} />
             <Route path="/team" element={<UserManagementScreen />} />
             <Route path="/settings" element={<SettingsScreen />} />
+            <Route path="/diagnostics" element={<SyncDiagnosticsScreen />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
